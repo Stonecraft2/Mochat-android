@@ -132,238 +132,408 @@ class BlueHeader extends StatelessWidget {
   }
 }
 
+
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
-    @override
-Widget build(BuildContext context) {
-  return Scaffold(
-    body: SnowBackground(
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 24,
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 430),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 18),
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
 
-                  const Text(
-                    'MoChat',
-                    style: TextStyle(
-                      fontSize: 38,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF287FA8),
-                      letterSpacing: 2,
-                      shadows: [
-                        Shadow(
-                          color: Colors.white,
-                          blurRadius: 16,
-                        ),
-                      ],
-                    ),
-                  ),
+class _LoginPageState extends State<LoginPage> {
+  final nickController = TextEditingController();
+  final passwordController = TextEditingController();
 
-                  const SizedBox(height: 8),
+  bool remember = true;
+  bool loading = false;
 
-                  Text(
-                    'ТВОЁ ПРОСТРАНСТВО ОБЩЕНИЯ',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11,
-                      letterSpacing: 2,
-                      color: moBlueDark.withValues(alpha: 0.8),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+  @override
+  void initState() {
+    super.initState();
+    loadSavedCredentials();
+  }
 
-                  const SizedBox(height: 32),
+  Future<void> loadSavedCredentials() async {
+    final savedNick = await secureStorage.read(key: 'saved_nick');
+    final savedPassword = await secureStorage.read(key: 'saved_password');
 
-                  Container(
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.62),
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        width: 1.5,
+    if (!mounted) return;
+
+    if (savedNick != null && savedPassword != null) {
+      setState(() {
+        nickController.text = savedNick;
+        passwordController.text = savedPassword;
+        remember = true;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    nickController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
+  void openRooms(String nick, String? role) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RoomsPage(
+          nick: nick,
+          role: role,
+        ),
+      ),
+    );
+  }
+
+  Future<void> enter() async {
+    if (loading) return;
+
+    final nick = nickController.text.trim();
+    final password = passwordController.text;
+
+    if (nick.isEmpty || password.isEmpty) {
+      showMessage(context, 'Введите никнейм и пароль');
+      return;
+    }
+
+    setState(() => loading = true);
+
+    try {
+      await AuthService.login(nick, password);
+      await applyPendingNicknameColor();
+
+      if (remember) {
+        await secureStorage.write(
+          key: 'saved_nick',
+          value: nick,
+        );
+
+        await secureStorage.write(
+          key: 'saved_password',
+          value: password,
+        );
+      } else {
+        await secureStorage.delete(key: 'saved_nick');
+        await secureStorage.delete(key: 'saved_password');
+      }
+
+      final role = await AuthService.getUserRole();
+
+      if (role == 'owner') {
+        print('Главный администратор вошёл');
+      }
+
+      if (!mounted) return;
+
+      final savedRoomId = await secureStorage.read(
+        key: 'last_room_id_$nick',
+      );
+
+      if (savedRoomId != null) {
+        final savedRoom = await Supabase.instance.client
+            .from('rooms')
+            .select('id, name')
+            .eq('id', savedRoomId)
+            .maybeSingle();
+
+        if (!mounted) return;
+
+        if (savedRoom != null) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ChatPage(
+                nick: nick,
+                room: savedRoom['name'].toString(),
+                roomId: savedRoom['id'].toString(),
+              ),
+            ),
+          );
+          return;
+        }
+      }
+
+      openRooms(nick, role);
+    } catch (e) {
+      if (!mounted) return;
+
+      showMessage(
+        context,
+        e.toString().replaceFirst('Exception: ', ''),
+      );
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> register() async {
+    if (loading) return;
+
+    final nick = nickController.text.trim();
+    final password = passwordController.text;
+
+    if (nick.isEmpty || password.isEmpty) {
+      showMessage(context, 'Введите никнейм и пароль');
+      return;
+    }
+
+    setState(() => loading = true);
+
+    try {
+      await AuthService.register(nick, password);
+      await AuthService.login(nick, password);
+
+      await applyPendingNicknameColor();
+
+      final role = await AuthService.getUserRole();
+
+      if (!mounted) return;
+
+      showMessage(context, 'Регистрация успешна!');
+      openRooms(nick, role);
+    } catch (e) {
+      if (!mounted) return;
+
+      showMessage(
+        context,
+        e.toString().replaceFirst('Exception: ', ''),
+      );
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SnowBackground(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 24,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 430),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 18),
+
+                    const Text(
+                      'MoChat',
+                      style: TextStyle(
+                        fontSize: 38,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF287FA8),
+                        letterSpacing: 2,
+                        shadows: [
+                          Shadow(
+                            color: Colors.white,
+                            blurRadius: 16,
+                          ),
+                        ],
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: moBlueDark.withValues(alpha: 0.12),
-                          blurRadius: 28,
-                          offset: const Offset(0, 12),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        const Text(
-                          'С возвращением!',
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF287FA8),
-                          ),
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        Text(
-                          'Войди в свой аккаунт',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: moBlueDark.withValues(alpha: 0.75),
-                          ),
-                        ),
-
-                        const SizedBox(height: 26),
-
-                        TextField(
-                          controller: nickController,
-                          enabled: !loading,
-                          decoration: InputDecoration(
-                            labelText: 'Ваш ник',
-                            filled: true,
-                            fillColor: Colors.white.withValues(alpha: 0.72),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 17,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              borderSide: BorderSide(
-                                color: moBlueDark.withValues(alpha: 0.25),
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              borderSide: BorderSide(
-                                color: moBlueDark.withValues(alpha: 0.25),
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              borderSide: const BorderSide(
-                                color: moBlueDark,
-                                width: 1.6,
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        TextField(
-                          controller: passwordController,
-                          enabled: !loading,
-                          obscureText: true,
-                          decoration: InputDecoration(
-                            labelText: 'Пароль',
-                            filled: true,
-                            fillColor: Colors.white.withValues(alpha: 0.72),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 17,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              borderSide: BorderSide(
-                                color: moBlueDark.withValues(alpha: 0.25),
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              borderSide: BorderSide(
-                                color: moBlueDark.withValues(alpha: 0.25),
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              borderSide: const BorderSide(
-                                color: moBlueDark,
-                                width: 1.6,
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        CheckboxListTile(
-                          contentPadding: EdgeInsets.zero,
-                          value: remember,
-                          activeColor: moBlueDark,
-                          onChanged: loading
-                              ? null
-                              : (value) => setState(
-                                    () => remember = value ?? false,
-                                  ),
-                          title: const Text(
-                            'Запомнить пароль',
-                            style: TextStyle(fontSize: 14),
-                          ),
-                          controlAffinity: ListTileControlAffinity.leading,
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 22),
-
-                  if (loading)
-                    const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: CircularProgressIndicator(),
                     ),
 
-                  LoginAction(
-                    title: 'Войти',
-                    icon: Icons.check_circle,
-                    color: moGreen,
-                    onTap: enter,
-                  ),
+                    const SizedBox(height: 8),
 
-                  LoginAction(
-                    title: 'Регистрация',
-                    icon: Icons.person_add,
-                    color: moBlueDark,
-                    onTap: register,
-                  ),
-
-                  LoginAction(
-                    title: 'Настройки',
-                    icon: Icons.settings,
-                    color: moBlueDark,
-                    onTap: () => showSettings(context),
-                  ),
-
-                  LoginAction(
-                    title: 'Выйти',
-                    icon: Icons.cancel,
-                    color: moRed,
-                    onTap: () => showMessage(
-                      context,
-                      'Добро пожаловать в MoChat!',
+                    Text(
+                      'ТВОЁ ПРОСТРАНСТВО ОБЩЕНИЯ',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        letterSpacing: 2,
+                        color: moBlueDark.withValues(alpha: 0.8),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
 
-                  const SizedBox(height: 18),
-                ],
+                    const SizedBox(height: 32),
+
+                    Container(
+                      padding: const EdgeInsets.all(22),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.62),
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: moBlueDark.withValues(alpha: 0.12),
+                            blurRadius: 28,
+                            offset: const Offset(0, 12),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          const Text(
+                            'С возвращением!',
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF287FA8),
+                            ),
+                          ),
+
+                          const SizedBox(height: 8),
+
+                          Text(
+                            'Войди в свой аккаунт',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: moBlueDark.withValues(alpha: 0.75),
+                            ),
+                          ),
+
+                          const SizedBox(height: 26),
+
+                          TextField(
+                            controller: nickController,
+                            enabled: !loading,
+                            decoration: InputDecoration(
+                              labelText: 'Ваш ник',
+                              filled: true,
+                              fillColor: Colors.white.withValues(alpha: 0.72),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 17,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                  color: moBlueDark.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                  color: moBlueDark.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: const BorderSide(
+                                  color: moBlueDark,
+                                  width: 1.6,
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          TextField(
+                            controller: passwordController,
+                            enabled: !loading,
+                            obscureText: true,
+                            decoration: InputDecoration(
+                              labelText: 'Пароль',
+                              filled: true,
+                              fillColor: Colors.white.withValues(alpha: 0.72),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 17,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                  color: moBlueDark.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide(
+                                  color: moBlueDark.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: const BorderSide(
+                                  color: moBlueDark,
+                                  width: 1.6,
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 8),
+
+                          CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            value: remember,
+                            activeColor: moBlueDark,
+                            onChanged: loading
+                                ? null
+                                : (value) => setState(
+                                      () => remember = value ?? false,
+                                    ),
+                            title: const Text(
+                              'Запомнить пароль',
+                              style: TextStyle(fontSize: 14),
+                            ),
+                            controlAffinity: ListTileControlAffinity.leading,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 22),
+
+                    if (loading)
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: CircularProgressIndicator(),
+                      ),
+
+                    LoginAction(
+                      title: 'Войти',
+                      icon: Icons.check_circle,
+                      color: moGreen,
+                      onTap: enter,
+                    ),
+
+                    LoginAction(
+                      title: 'Регистрация',
+                      icon: Icons.person_add,
+                      color: moBlueDark,
+                      onTap: register,
+                    ),
+
+                    LoginAction(
+                      title: 'Настройки',
+                      icon: Icons.settings,
+                      color: moBlueDark,
+                      onTap: () => showSettings(context),
+                    ),
+
+                    LoginAction(
+                      title: 'Выйти',
+                      icon: Icons.cancel,
+                      color: moRed,
+                      onTap: () => showMessage(
+                        context,
+                        'Добро пожаловать в MoChat!',
+                      ),
+                    ),
+
+                    const SizedBox(height: 18),
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
-  
 
 class LoginAction extends StatelessWidget {
   final String title;
