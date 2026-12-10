@@ -364,11 +364,13 @@ Widget build(BuildContext context) {
   );
 }
   
+
 class LoginAction extends StatelessWidget {
   final String title;
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
+
   const LoginAction({
     super.key,
     required this.title,
@@ -379,27 +381,71 @@ class LoginAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 38, vertical: 5),
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.88),
-          border: Border.all(color: color, width: 1.2),
-          borderRadius: BorderRadius.circular(7),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: color, size: 25),
-            const SizedBox(width: 14),
-            Text(title, style: TextStyle(color: color, fontSize: 18)),
-          ],
+    final bool isMain = title == 'Войти';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 18,
+        vertical: 6,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Ink(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              vertical: 16,
+              horizontal: 22,
+            ),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: isMain
+                    ? const [
+                        Color(0xFF55B9E5),
+                        Color(0xFF278DBD),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.88),
+                        const Color(0xFFE7F7FD).withValues(alpha: 0.92),
+                      ],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isMain
+                    ? Colors.white.withValues(alpha: 0.8)
+                    : color.withValues(alpha: 0.3),
+                width: 1.3,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(
+                    alpha: isMain ? 0.28 : 0.10,
+                  ),
+                  blurRadius: isMain ? 18 : 10,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Center(
+              child: Text(
+                title,
+                style: TextStyle(
+                  color: isMain ? Colors.white : color,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 }
+
 
 
 class RoomInfo {
