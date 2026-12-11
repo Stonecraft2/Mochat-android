@@ -685,6 +685,7 @@ class _WinterLoginButton extends StatelessWidget {
   }
 }
 
+
 class WinterLoginPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -720,13 +721,20 @@ class WinterLoginPainter extends CustomPainter {
     canvas.drawRect(rect, glow);
 
     final stars = [
-      Offset(0.08, 0.05), Offset(0.19, 0.12),
-      Offset(0.35, 0.04), Offset(0.52, 0.10),
-      Offset(0.72, 0.06), Offset(0.91, 0.14),
-      Offset(0.14, 0.25), Offset(0.82, 0.29),
-      Offset(0.04, 0.42), Offset(0.95, 0.48),
-      Offset(0.22, 0.60), Offset(0.77, 0.67),
-      Offset(0.10, 0.78), Offset(0.88, 0.83),
+      Offset(0.08, 0.05),
+      Offset(0.19, 0.12),
+      Offset(0.35, 0.04),
+      Offset(0.52, 0.10),
+      Offset(0.72, 0.06),
+      Offset(0.91, 0.14),
+      Offset(0.14, 0.25),
+      Offset(0.82, 0.29),
+      Offset(0.04, 0.42),
+      Offset(0.95, 0.48),
+      Offset(0.22, 0.60),
+      Offset(0.77, 0.67),
+      Offset(0.10, 0.78),
+      Offset(0.88, 0.83),
     ];
 
     for (final star in stars) {
@@ -746,7 +754,10 @@ class WinterLoginPainter extends CustomPainter {
         7,
         Paint()
           ..color = Colors.white.withValues(alpha: 0.22)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+          ..maskFilter = const MaskFilter.blur(
+            BlurStyle.normal,
+            5,
+          ),
       );
 
       canvas.drawLine(
@@ -767,10 +778,14 @@ class WinterLoginPainter extends CustomPainter {
     }
 
     final snowPositions = [
-      Offset(0.06, 0.12), Offset(0.28, 0.06),
-      Offset(0.48, 0.025), Offset(0.68, 0.13),
-      Offset(0.92, 0.19), Offset(0.03, 0.36),
-      Offset(0.96, 0.40), Offset(0.12, 0.65),
+      Offset(0.06, 0.12),
+      Offset(0.28, 0.06),
+      Offset(0.48, 0.025),
+      Offset(0.68, 0.13),
+      Offset(0.92, 0.19),
+      Offset(0.03, 0.36),
+      Offset(0.96, 0.40),
+      Offset(0.12, 0.65),
       Offset(0.88, 0.72),
     ];
 
@@ -780,10 +795,32 @@ class WinterLoginPainter extends CustomPainter {
         point.dy * size.height,
       );
 
-      canvas.save();
-      canvas.translate   
+      canvas.drawCircle(
+        center,
+        3,
+        Paint()..color = Colors.white.withValues(alpha: 0.65),
+      );
 
+      canvas.drawCircle(
+        center,
+        8,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.18)
+          ..maskFilter = const MaskFilter.blur(
+            BlurStyle.normal,
+            5,
+          ),
+      );
+    }
+  }
 
+  @override
+  bool shouldRepaint(covariant WinterLoginPainter oldDelegate) {
+    return false;
+  }
+}
+
+    
 class RoomInfo {
   final String id;
     final String name;
