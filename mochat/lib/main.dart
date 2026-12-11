@@ -146,6 +146,7 @@ class _LoginPageState extends State<LoginPage> {
 
   bool remember = true;
   bool loading = false;
+  bool passwordVisible = false;
 
   @override
   void initState() {
@@ -179,10 +180,7 @@ class _LoginPageState extends State<LoginPage> {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => RoomsPage(
-          nick: nick,
-          role: role,
-        ),
+        builder: (_) => RoomsPage(nick: nick, role: role),
       ),
     );
   }
@@ -205,15 +203,8 @@ class _LoginPageState extends State<LoginPage> {
       await applyPendingNicknameColor();
 
       if (remember) {
-        await secureStorage.write(
-          key: 'saved_nick',
-          value: nick,
-        );
-
-        await secureStorage.write(
-          key: 'saved_password',
-          value: password,
-        );
+        await secureStorage.write(key: 'saved_nick', value: nick);
+        await secureStorage.write(key: 'saved_password', value: password);
       } else {
         await secureStorage.delete(key: 'saved_nick');
         await secureStorage.delete(key: 'saved_password');
@@ -221,15 +212,10 @@ class _LoginPageState extends State<LoginPage> {
 
       final role = await AuthService.getUserRole();
 
-      if (role == 'owner') {
-        print('Главный администратор вошёл');
-      }
-
       if (!mounted) return;
 
-      final savedRoomId = await secureStorage.read(
-        key: 'last_room_id_$nick',
-      );
+      final savedRoomId =
+          await secureStorage.read(key: 'last_room_id_$nick');
 
       if (savedRoomId != null) {
         final savedRoom = await Supabase.instance.client
@@ -258,7 +244,6 @@ class _LoginPageState extends State<LoginPage> {
       openRooms(nick, role);
     } catch (e) {
       if (!mounted) return;
-
       showMessage(
         context,
         e.toString().replaceFirst('Exception: ', ''),
@@ -284,7 +269,6 @@ class _LoginPageState extends State<LoginPage> {
     try {
       await AuthService.register(nick, password);
       await AuthService.login(nick, password);
-
       await applyPendingNicknameColor();
 
       final role = await AuthService.getUserRole();
@@ -295,7 +279,6 @@ class _LoginPageState extends State<LoginPage> {
       openRooms(nick, role);
     } catch (e) {
       if (!mounted) return;
-
       showMessage(
         context,
         e.toString().replaceFirst('Exception: ', ''),
@@ -305,35 +288,110 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  Widget winterField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    bool password = false,
+  }) {
+    return Container(
+      height: 72,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.92),
+            const Color(0xFFBDEAFF).withValues(alpha: 0.82),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(34),
+        border: Border.all(color: Colors.white, width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF00AFFF).withValues(alpha: 0.45),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: TextField(
+        controller: controller,
+        enabled: !loading,
+        obscureText: password && !passwordVisible,
+        style: const TextStyle(
+          color: Color(0xFF063D91),
+          fontSize: 20,
+          fontWeight: FontWeight.w500,
+        ),
+        decoration: InputDecoration(
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 22),
+          prefixIcon: Icon(
+            icon,
+            color: const Color(0xFF06449E),
+            size: 31,
+          ),
+          hintText: label,
+          hintStyle: const TextStyle(
+            color: Color(0xFF06449E),
+            fontSize: 20,
+          ),
+          suffixIcon: password
+              ? IconButton(
+                  onPressed: () {
+                    setState(() => passwordVisible = !passwordVisible);
+                  },
+                  icon: Icon(
+                    passwordVisible
+                        ? Icons.visibility
+                        : Icons.visibility_off,
+                    color: const Color(0xFF06449E),
+                    size: 28,
+                  ),
+                )
+              : null,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SnowBackground(
+      backgroundColor: const Color(0xFF063D91),
+      body: CustomPaint(
+        painter: WinterLoginPainter(),
         child: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 24,
+              horizontal: 22,
+              vertical: 12,
             ),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 430),
+                constraints: const BoxConstraints(maxWidth: 480),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 20),
 
                     const Text(
                       'MoChat',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 38,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF287FA8),
-                        letterSpacing: 2,
+                        fontFamily: 'serif',
+                        fontStyle: FontStyle.italic,
+                        fontSize: 65,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        letterSpacing: 1,
                         shadows: [
                           Shadow(
-                            color: Colors.white,
-                            blurRadius: 16,
+                            color: Color(0xFF002B70),
+                            blurRadius: 8,
+                            offset: Offset(2, 5),
+                          ),
+                          Shadow(
+                            color: Color(0xFF79DFFF),
+                            blurRadius: 24,
                           ),
                         ],
                       ),
@@ -341,189 +399,195 @@ class _LoginPageState extends State<LoginPage> {
 
                     const SizedBox(height: 8),
 
-                    Text(
-                      'ТВОЁ ПРОСТРАНСТВО ОБЩЕНИЯ',
+                    const Text(
+                      'Общайся • Дружи • Найди себя!',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 11,
-                        letterSpacing: 2,
-                        color: moBlueDark.withValues(alpha: 0.8),
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontStyle: FontStyle.italic,
                         fontWeight: FontWeight.w600,
+                        shadows: [
+                          Shadow(
+                            color: Color(0xFF003B83),
+                            blurRadius: 8,
+                          ),
+                        ],
                       ),
                     ),
 
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 24),
+
+                    Container(
+                      height: 3,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [
+                            Colors.transparent,
+                            Color(0xFF8DF2FF),
+                            Colors.white,
+                            Color(0xFF8DF2FF),
+                            Colors.transparent,
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.cyanAccent.withValues(alpha: 0.8),
+                            blurRadius: 12,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 24),
 
                     Container(
                       padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.62),
-                        borderRadius: BorderRadius.circular(28),
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Colors.white.withValues(alpha: 0.78),
+                            const Color(0xFF8DD9FF).withValues(alpha: 0.72),
+                            Colors.white.withValues(alpha: 0.62),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(36),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.9),
-                          width: 1.5,
+                          color: Colors.white,
+                          width: 2.5,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: moBlueDark.withValues(alpha: 0.12),
+                            color: const Color(0xFF00BFFF)
+                                .withValues(alpha: 0.55),
                             blurRadius: 28,
-                            offset: const Offset(0, 12),
+                            offset: const Offset(0, 10),
                           ),
                         ],
                       ),
                       child: Column(
                         children: [
-                          const Text(
-                            'С возвращением!',
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF287FA8),
-                            ),
-                          ),
-
-                          const SizedBox(height: 8),
-
-                          Text(
-                            'Войди в свой аккаунт',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: moBlueDark.withValues(alpha: 0.75),
-                            ),
-                          ),
-
-                          const SizedBox(height: 26),
-
-                          TextField(
+                          winterField(
                             controller: nickController,
-                            enabled: !loading,
-                            decoration: InputDecoration(
-                              labelText: 'Ваш ник',
-                              filled: true,
-                              fillColor: Colors.white.withValues(alpha: 0.72),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 17,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: moBlueDark.withValues(alpha: 0.25),
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: moBlueDark.withValues(alpha: 0.25),
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: const BorderSide(
-                                  color: moBlueDark,
-                                  width: 1.6,
-                                ),
-                              ),
-                            ),
+                            label: 'Ваш никнейм',
+                            icon: Icons.person,
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          winterField(
+                            controller: passwordController,
+                            label: 'Пароль',
+                            icon: Icons.lock,
+                            password: true,
                           ),
 
                           const SizedBox(height: 16),
 
-                          TextField(
-                            controller: passwordController,
-                            enabled: !loading,
-                            obscureText: true,
-                            decoration: InputDecoration(
-                              labelText: 'Пароль',
-                              filled: true,
-                              fillColor: Colors.white.withValues(alpha: 0.72),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 17,
+                          Row(
+                            children: [
+                              Checkbox(
+                                value: remember,
+                                activeColor: const Color(0xFF087FE8),
+                                checkColor: Colors.white,
+                                side: const BorderSide(
+                                  color: Color(0xFF078FEA),
+                                  width: 2.5,
+                                ),
+                                onChanged: loading
+                                    ? null
+                                    : (value) {
+                                        setState(() {
+                                          remember = value ?? false;
+                                        });
+                                      },
                               ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: moBlueDark.withValues(alpha: 0.25),
+                              const Expanded(
+                                child: Text(
+                                  'Запомнить меня',
+                                  style: TextStyle(
+                                    color: Color(0xFF063D91),
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: moBlueDark.withValues(alpha: 0.25),
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: const BorderSide(
-                                  color: moBlueDark,
-                                  width: 1.6,
-                                ),
-                              ),
-                            ),
+                            ],
                           ),
 
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 12),
 
-                          CheckboxListTile(
-                            contentPadding: EdgeInsets.zero,
-                            value: remember,
-                            activeColor: moBlueDark,
-                            onChanged: loading
-                                ? null
-                                : (value) => setState(
-                                      () => remember = value ?? false,
-                                    ),
-                            title: const Text(
-                              'Запомнить пароль',
-                              style: TextStyle(fontSize: 14),
-                            ),
-                            controlAffinity: ListTileControlAffinity.leading,
+                          _WinterLoginButton(
+                            title: loading ? 'Входим...' : 'Войти',
+                            primary: true,
+                            onTap: loading ? null : enter,
                           ),
+
+                          const SizedBox(height: 20),
+
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Container(
+                                  height: 2,
+                                  color: const Color(0xFF087EDB),
+                                ),
+                              ),
+                              const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 14),
+                                child: Text(
+                                  'ИЛИ',
+                                  style: TextStyle(
+                                    color: Color(0xFF06449E),
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: Container(
+                                  height: 2,
+                                  color: const Color(0xFF087EDB),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 18),
+
+                          _WinterLoginButton(
+                            title: 'Зарегистрироваться',
+                            primary: false,
+                            onTap: loading ? null : register,
+                          ),
+
+                          if (loading)
+                            const Padding(
+                              padding: EdgeInsets.only(top: 18),
+                              child: CircularProgressIndicator(
+                                color: Color(0xFF087FE8),
+                              ),
+                            ),
                         ],
                       ),
                     ),
 
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 28),
 
-                    if (loading)
-                      const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: CircularProgressIndicator(),
-                      ),
-
-                    LoginAction(
-                      title: 'Войти',
-                      icon: Icons.check_circle,
-                      color: moGreen,
-                      onTap: enter,
-                    ),
-
-                    LoginAction(
-                      title: 'Регистрация',
-                      icon: Icons.person_add,
-                      color: moBlueDark,
-                      onTap: register,
-                    ),
-
-                    LoginAction(
-                      title: 'Настройки',
-                      icon: Icons.settings,
-                      color: moBlueDark,
-                      onTap: () => showSettings(context),
-                    ),
-
-                    LoginAction(
-                      title: 'Выйти',
-                      icon: Icons.cancel,
-                      color: moRed,
-                      onTap: () => showMessage(
-                        context,
-                        'Добро пожаловать в MoChat!',
+                    SizedBox(
+                      width: 250,
+                      child: _WinterLoginButton(
+                        title: 'Настройки',
+                        primary: false,
+                        icon: Icons.settings,
+                        onTap: () => showSettings(context),
                       ),
                     ),
 
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 130),
                   ],
                 ),
               ),
@@ -535,80 +599,85 @@ class _LoginPageState extends State<LoginPage> {
   }
 }
 
-class LoginAction extends StatelessWidget {
+class _WinterLoginButton extends StatelessWidget {
   final String title;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
+  final bool primary;
+  final IconData? icon;
+  final VoidCallback? onTap;
 
-  const LoginAction({
-    super.key,
+  const _WinterLoginButton({
     required this.title,
-    required this.icon,
-    required this.color,
+    required this.primary,
+    this.icon,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final bool isMain = title == 'Войти';
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 18,
-        vertical: 6,
+    return Container(
+      height: 72,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: primary
+              ? const [
+                  Color(0xFF0879E9),
+                  Color(0xFF0054C8),
+                  Color(0xFF078FEF),
+                ]
+              : [
+                  Colors.white.withValues(alpha: 0.95),
+                  const Color(0xFFBCEAFF).withValues(alpha: 0.95),
+                ],
+        ),
+        borderRadius: BorderRadius.circular(34),
+        border: Border.all(
+          color: primary ? const Color(0xFFB9F7FF) : Colors.white,
+          width: 2.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF00BFFF)
+                .withValues(alpha: primary ? 0.65 : 0.4),
+            blurRadius: primary ? 20 : 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(34),
           onTap: onTap,
-          child: Ink(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              vertical: 16,
-              horizontal: 22,
-            ),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isMain
-                    ? const [
-                        Color(0xFF55B9E5),
-                        Color(0xFF278DBD),
-                      ]
-                    : [
-                        Colors.white.withValues(alpha: 0.88),
-                        const Color(0xFFE7F7FD).withValues(alpha: 0.92),
-                      ],
-              ),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isMain
-                    ? Colors.white.withValues(alpha: 0.8)
-                    : color.withValues(alpha: 0.3),
-                width: 1.3,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(
-                    alpha: isMain ? 0.28 : 0.10,
-                  ),
-                  blurRadius: isMain ? 18 : 10,
-                  offset: const Offset(0, 6),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  color: const Color(0xFF06449E),
+                  size: 30,
                 ),
+                const SizedBox(width: 12),
               ],
-            ),
-            child: Center(
-              child: Text(
+              Text(
                 title,
+                textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: isMain ? Colors.white : color,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
+                  color: primary ? Colors.white : const Color(0xFF063D91),
+                  fontSize: primary ? 30 : 22,
+                  fontWeight: FontWeight.w800,
+                  shadows: primary
+                      ? const [
+                          Shadow(
+                            color: Color(0xFF003B83),
+                            blurRadius: 8,
+                          ),
+                        ]
+                      : null,
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -616,6 +685,103 @@ class LoginAction extends StatelessWidget {
   }
 }
 
+class WinterLoginPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+
+    final background = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(0xFF002B70),
+          Color(0xFF0059B5),
+          Color(0xFF168FD8),
+          Color(0xFF9BDFFF),
+        ],
+      ).createShader(rect);
+
+    canvas.drawRect(rect, background);
+
+    final glow = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          Colors.white.withValues(alpha: 0.22),
+          Colors.transparent,
+        ],
+      ).createShader(
+        Rect.fromCircle(
+          center: Offset(size.width * 0.5, size.height * 0.58),
+          radius: size.width * 0.8,
+        ),
+      );
+
+    canvas.drawRect(rect, glow);
+
+    final stars = [
+      Offset(0.08, 0.05), Offset(0.19, 0.12),
+      Offset(0.35, 0.04), Offset(0.52, 0.10),
+      Offset(0.72, 0.06), Offset(0.91, 0.14),
+      Offset(0.14, 0.25), Offset(0.82, 0.29),
+      Offset(0.04, 0.42), Offset(0.95, 0.48),
+      Offset(0.22, 0.60), Offset(0.77, 0.67),
+      Offset(0.10, 0.78), Offset(0.88, 0.83),
+    ];
+
+    for (final star in stars) {
+      final center = Offset(
+        star.dx * size.width,
+        star.dy * size.height,
+      );
+
+      canvas.drawCircle(
+        center,
+        2.2,
+        Paint()..color = Colors.white.withValues(alpha: 0.9),
+      );
+
+      canvas.drawCircle(
+        center,
+        7,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.22)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+      );
+
+      canvas.drawLine(
+        Offset(center.dx - 5, center.dy),
+        Offset(center.dx + 5, center.dy),
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.8)
+          ..strokeWidth = 1,
+      );
+
+      canvas.drawLine(
+        Offset(center.dx, center.dy - 5),
+        Offset(center.dx, center.dy + 5),
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.8)
+          ..strokeWidth = 1,
+      );
+    }
+
+    final snowPositions = [
+      Offset(0.06, 0.12), Offset(0.28, 0.06),
+      Offset(0.48, 0.025), Offset(0.68, 0.13),
+      Offset(0.92, 0.19), Offset(0.03, 0.36),
+      Offset(0.96, 0.40), Offset(0.12, 0.65),
+      Offset(0.88, 0.72),
+    ];
+
+    for (final point in snowPositions) {
+      final center = Offset(
+        point.dx * size.width,
+        point.dy * size.height,
+      );
+
+      canvas.save();
+      canvas.translate   
 
 
 class RoomInfo {
