@@ -1067,12 +1067,23 @@ child: Padding(
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             }
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
 
+
 class ChatMessage {
   final String nick;
   final String message;
   final Color color;
-  const ChatMessage(this.nick, this.message, this.color);
+  final bool isSystem;
+  final DateTime? createdAt;
+
+  const ChatMessage(
+    this.nick,
+    this.message,
+    this.color, {
+    this.isSystem = false,
+    this.createdAt,
+  });
 }
+
 
 class ChatPage extends StatefulWidget {
   final String nick;
@@ -1095,11 +1106,27 @@ class _ChatPageState extends State<ChatPage> {
 
 dynamic messagesSubscription;
 dynamic presenceChannel;
+dynamic roomEventsSubscription;
 
 final controller = TextEditingController();
 final scrollController = ScrollController();
 
   final messages = <ChatMessage>[];
+  List<ChatMessage> get allChatItems {
+  final items = [...messages, ...roomEvents];
+
+  items.sort((a, b) {
+  final dateA = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+  final dateB = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+  return dateA.compareTo(dateB);
+});
+
+  return items;
+  }
+  final roomEvents = <ChatMessage>[];
+
+dynamic roomEventsSubscription;
+final Set<String> processedPresenceEvents = {};
   final ValueNotifier<List<Map<String, dynamic>>> roomUsersNotifier =
     ValueNotifier([]);
   final Map<String, Map<String, dynamic>> knownRoomUsers = {};
@@ -1125,7 +1152,9 @@ void initState() {
   });
 
   loadMessages();
+  loadRoomEvents();
   subscribeToMessages();
+  subscribeToRoomEvents();
   joinRoomPresence();
 
   presenceCleanupTimer = Timer.periodic(
@@ -1141,7 +1170,7 @@ Future<void> loadMessages() async {
   try {
     final data = await supabase
         .from('messages')
-        .select('sender_id, content')
+        .select('sender_id, content, created_at')
         .eq('room_id', widget.roomId)
         .order('created_at', ascending: true);
 
@@ -1183,13 +1212,13 @@ Future<void> loadMessages() async {
       final senderId = row['sender_id'] as String;
 
       loadedMessages.add(
-        ChatMessage(
-          names[senderId] ?? 'Пользователь',
-          row['content'] as String,
-          colors[senderId] ?? moBlueDark,
-        ),
-      );
-    }
+  ChatMessage(
+    names[senderId] ?? 'Пользователь',
+    row['content'] as String,
+    colors[senderId] ?? moBlueDark,
+    createdAt: DateTime.parse(row['created_at']),
+  ),
+);
 
     if (!mounted) return;
 
@@ -1212,8 +1241,50 @@ Future<void> loadMessages() async {
     );
   }
 }
+
+  Future<void> loadRoomEvents() async {
+  try {
+    final currentUserId = supabase.auth.currentUser?.id;
+
+    final data = await supabase
+        .from('room_events')
+        .select('user_id, nick, user_role, event_type, created_at')
+        .eq('room_id', widget.roomId)
+        .order('created_at', ascending: true);
+
+    final loadedEvents = <ChatMessage>[];
+
+    for (final row in data) {
+      if (row['user_id'] == currentUserId) continue;
+
+      final nick = row['nick'] as String? ?? 'Пользователь';
+      final isAdmin = row['user_role'] == 'owner';
+      final isJoin = row['event_type'] == 'join';
+
+      loadedEvents.add(
+        ChatMessage(
+          '',
+          '$nick ${isJoin ? 'зашёл' : 'вышел'}${isAdmin ? ' админ' : ''}',
+          isJoin ? moGreen : moRed,
+          isSystem: true,
+          createdAt: DateTime.parse(row['created_at']),
+        ),
+      );
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      roomEvents
+        ..clear()
+        ..addAll(loadedEvents);
+    });
+  } catch (e) {
+    debugPrint('ROOM EVENTS LOAD ERROR: $e');
+  }
+  }
   
-      void subscribeToMessages() {
+  void subscribeToMessages() {
   messagesSubscription = supabase
       .from('messages')
       .stream(primaryKey: ['id'])
@@ -1222,15 +1293,75 @@ Future<void> loadMessages() async {
         if (!mounted) return;
         loadMessages();
       });
-      }
+}
+
+void subscribeToRoomEvents() {
+  roomEventsSubscription = supabase
+      .from('room_events')
+      .stream(primaryKey: ['id'])
+      .eq('room_id', widget.roomId)
+      .listen((data) {
+        if (!mounted) return;
+        loadRoomEvents();
+      });
+}
    
 void joinRoomPresence() {
+  Future<void> savePresenceEvent(
+  dynamic presence,
+  String eventType,
+) async {
+  try {
+    final payload = Map<String, dynamic>.from(
+      presence.payload,
+    );
+
+    final userId = payload['user_id']?.toString();
+    final sessionId = presence.presenceRef?.toString();
+    debugPrint('PRESENCE REF: $sessionId');
+    final observerId = supabase.auth.currentUser?.id;
+
+    if (userId == null ||
+        sessionId == null ||
+        observerId == null ||
+        userId == observerId) {
+      return;
+    }
+
+    final eventKey = '$sessionId:$eventType';
+
+    if (!processedPresenceEvents.add(eventKey)) {
+      return;
+    }
+
+    await supabase.from('room_events').upsert({
+      'room_id': widget.roomId,
+      'user_id': userId,
+      'observer_id': observerId,
+      'session_id': sessionId,
+      'event_type': eventType,
+    }, onConflict: 'room_id,session_id,event_type',
+       ignoreDuplicates: true);
+  } catch (e) {
+    debugPrint('ROOM EVENT ERROR: $e');
+  }
+  }
   presenceChannel = supabase.channel(
     'room_presence_${widget.roomId}',
   );
 
   presenceChannel
-      .onPresenceSync((payload) {
+    .onPresenceJoin((key, currentPresences, newPresences) {
+  for (final presence in newPresences) {
+    savePresenceEvent(presence, 'join');
+  }
+})
+    .onPresenceLeave((key, currentPresences, leftPresences) {
+  for (final presence in leftPresences) {
+    savePresenceEvent(presence, 'leave');
+  }
+})
+    .onPresenceSync((payload) {
     if (!mounted) return;
 
     try {
@@ -1319,6 +1450,9 @@ void dispose() {
   if (messagesSubscription != null) {
     messagesSubscription.cancel();
   }
+  if (roomEventsSubscription != null) {
+  roomEventsSubscription.cancel();
+  }
 
   if (presenceChannel != null) {
     presenceChannel.untrack();
@@ -1404,36 +1538,42 @@ void dispose() {
                     : ListView.builder(
                         controller: scrollController,
                         padding: const EdgeInsets.all(12),
-                        itemCount: messages.length,
+                        itemCount: allChatItems.length,
                         itemBuilder: (context, index) {
-                          final item = messages[index];
+                          final item = allChatItems[index];
                           return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: RichText(
-                              text: TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: '${item.nick}: ',
-                                    style: TextStyle(
-                                      color: item.color,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: item.message,
-                                    style: const TextStyle(
-                                      color: Colors.black87,
-                                      fontSize: 15,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+  padding: const EdgeInsets.symmetric(vertical: 4),
+  child: item.isSystem
+      ? Text(
+          item.message,
+          textAlign: TextAlign.left,
+          style: TextStyle(
+            color: item.color,
+            fontSize: 15,
+          ),
+        )
+      : RichText(
+          text: TextSpan(
+            children: [
+              TextSpan(
+                text: '${item.nick}: ',
+                style: TextStyle(
+                  color: item.color,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
               ),
+              TextSpan(
+                text: item.message,
+                style: const TextStyle(
+                  color: Colors.black87,
+                  fontSize: 15,
+                ),
+              ),
+            ],
+          ),
+        ),
+);
               Container(
                 color: Colors.white.withValues(alpha: 0.94),
                 padding: const EdgeInsets.fromLTRB(8, 7, 8, 5),
