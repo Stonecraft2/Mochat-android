@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'supabase_config.dart';
 import 'auth_service.dart';
+import 'dart:async';
 
 const secureStorage = FlutterSecureStorage();
 
@@ -1101,6 +1102,13 @@ final scrollController = ScrollController();
   final messages = <ChatMessage>[];
   final ValueNotifier<List<Map<String, dynamic>>> roomUsersNotifier =
     ValueNotifier([]);
+  final Map<String, Map<String, dynamic>> knownRoomUsers = {};
+final Map<String, DateTime> roomUsersLastSeen = {};
+
+Timer? presenceCleanupTimer;
+
+static const Duration presenceGracePeriod =
+    Duration(minutes: 5);
   bool isLoading = true;
   bool showWelcome = true;
 
@@ -1120,6 +1128,13 @@ void initState() {
   subscribeToMessages();
   joinRoomPresence();
 }
+  presenceCleanupTimer = Timer.periodic(
+  const Duration(seconds: 10),
+  (_) {
+    if (!mounted) return;
+    removeExpiredRoomUsers();
+  },
+);
 
   
 Future<void> loadMessages() async {
@@ -1215,30 +1230,38 @@ Future<void> loadMessages() async {
 
   presenceChannel
       
+
 .onPresenceSync((payload) {
   if (!mounted) return;
 
   try {
-    final allPresences = <dynamic>[];
+    final currentUserId = supabase.auth.currentUser?.id;
 
-for (final state in presenceChannel.presenceState()) {
-  allPresences.addAll(state.presences);
-}
+    final onlineUsers = <String, Map<String, dynamic>>{};
 
-    final firstPayload = allPresences.isNotEmpty
-        ? Map<String, dynamic>.from(
-            allPresences.first.payload,
-          )
-        : <String, dynamic>{};
+    for (final state in presenceChannel.presenceState()) {
+      for (final presence in state.presences) {
+        final user = Map<String, dynamic>.from(
+          presence.payload,
+        );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Всего Presence: ${allPresences.length}; '
-          'поля: ${firstPayload.keys.join(", ")}',
-        ),
-      ),
-    );
+        final userId = user['user_id']?.toString();
+
+        if (userId == null || userId == currentUserId) {
+          continue;
+        }
+
+        onlineUsers[userId] = user;
+      }
+    }
+
+    refreshRoomUsers(onlineUsers);
+  } catch (e, stackTrace) {
+    debugPrint('PRESENCE ERROR: $e');
+    debugPrint('$stackTrace');
+  }
+})
+
 
     final currentUserId =
         supabase.auth.currentUser?.id;
@@ -1312,8 +1335,48 @@ for (final state in presenceChannel.presenceState()) {
 });
   }    
 
-    @override
+void refreshRoomUsers(
+  Map<String, Map<String, dynamic>> onlineUsers,
+) {
+  final now = DateTime.now();
+
+  onlineUsers.forEach((userId, user) {
+    knownRoomUsers[userId] = user;
+    roomUsersLastSeen[userId] = now;
+  });
+
+  removeExpiredRoomUsers();
+
+  roomUsersNotifier.value = knownRoomUsers.values
+      .map((user) => Map<String, dynamic>.from(user))
+      .toList();
+}
+
+void removeExpiredRoomUsers() {
+  final now = DateTime.now();
+
+  final expiredIds = roomUsersLastSeen.entries
+      .where(
+        (entry) =>
+            now.difference(entry.value) >= presenceGracePeriod,
+      )
+      .map((entry) => entry.key)
+      .toList();
+
+  for (final userId in expiredIds) {
+    roomUsersLastSeen.remove(userId);
+    knownRoomUsers.remove(userId);
+  }
+
+  if (expiredIds.isNotEmpty) {
+    roomUsersNotifier.value = knownRoomUsers.values
+        .map((user) => Map<String, dynamic>.from(user))
+        .toList();
+  }
+}
+
 void dispose() {
+  presenceCleanupTimer?.cancel();
   if (messagesSubscription != null) {
     messagesSubscription.cancel();
   }
