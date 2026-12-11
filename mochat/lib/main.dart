@@ -1115,27 +1115,27 @@ static const Duration presenceGracePeriod =
   @override
 void initState() {
   super.initState();
+
   Future.delayed(const Duration(seconds: 30), () {
-  if (!mounted) return;
+    if (!mounted) return;
 
-  setState(() {
-    showWelcome = false;
+    setState(() {
+      showWelcome = false;
+    });
   });
-});
-
 
   loadMessages();
   subscribeToMessages();
   joinRoomPresence();
-}
-  presenceCleanupTimer = Timer.periodic(
-  const Duration(seconds: 10),
-  (_) {
-    if (!mounted) return;
-    removeExpiredRoomUsers();
-  },
-);
 
+  presenceCleanupTimer = Timer.periodic(
+    const Duration(seconds: 10),
+    (_) {
+      if (!mounted) return;
+      removeExpiredRoomUsers();
+    },
+  );
+}
   
 Future<void> loadMessages() async {
   try {
@@ -1223,117 +1223,56 @@ Future<void> loadMessages() async {
         loadMessages();
       });
       }
-   joinRoomPresence() {
+   
+void joinRoomPresence() {
   presenceChannel = supabase.channel(
     'room_presence_${widget.roomId}',
   );
 
   presenceChannel
-      
+      .onPresenceSync((payload) {
+    if (!mounted) return;
 
-.onPresenceSync((payload) {
-  if (!mounted) return;
+    try {
+      final currentUserId = supabase.auth.currentUser?.id;
 
-  try {
-    final currentUserId = supabase.auth.currentUser?.id;
+      final onlineUsers = <String, Map<String, dynamic>>{};
 
-    final onlineUsers = <String, Map<String, dynamic>>{};
+      for (final state in presenceChannel.presenceState()) {
+        for (final presence in state.presences) {
+          final user = Map<String, dynamic>.from(
+            presence.payload,
+          );
 
-    for (final state in presenceChannel.presenceState()) {
-      for (final presence in state.presences) {
-        final user = Map<String, dynamic>.from(
-          presence.payload,
-        );
+          final userId = user['user_id']?.toString();
 
-        final userId = user['user_id']?.toString();
+          if (userId == null || userId == currentUserId) {
+            continue;
+          }
 
-        if (userId == null || userId == currentUserId) {
-          continue;
+          onlineUsers[userId] = user;
         }
-
-        onlineUsers[userId] = user;
       }
+
+      refreshRoomUsers(onlineUsers);
+    } catch (e, stackTrace) {
+      debugPrint('PRESENCE ERROR: $e');
+      debugPrint('$stackTrace');
     }
+  }).subscribe((status, error) async {
+    if (status == RealtimeSubscribeStatus.subscribed) {
+      final result = await presenceChannel.track({
+        'user_id': supabase.auth.currentUser!.id,
+        'nick': widget.nick,
+        'room_id': widget.roomId,
+      });
 
-    refreshRoomUsers(onlineUsers);
-  } catch (e, stackTrace) {
-    debugPrint('PRESENCE ERROR: $e');
-    debugPrint('$stackTrace');
-  }
-})
-
-
-    final currentUserId =
-        supabase.auth.currentUser?.id;
-
-    final usersById =
-        <String, Map<String, dynamic>>{};
-
-    for (final state in presenceChannel.presenceState()) {
-      for (final presence in state.presences) {
-        final user = Map<String, dynamic>.from(
-          presence.payload,
-        );
-
-        final userId = user['user_id']?.toString();
-
-        if (userId == null || userId == currentUserId) {
-          continue;
-        }
-
-        usersById[userId] = user;
-      }
+      debugPrint('Presence track: $result');
+    } else {
+      debugPrint('Presence error: $status — $error');
     }
-
-    roomUsersNotifier.value = usersById.values.toList();
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Найдено пользователей: ${usersById.length}',
-        ),
-      ),
-    );
-  } catch (e, stackTrace) {
-    debugPrint('PRESENCE ERROR: $e');
-    debugPrint('$stackTrace');
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Ошибка проверки Presence: $e'),
-        duration: const Duration(seconds: 6),
-      ),
-    );
-  }
-})
-    
-      .subscribe((status, error) async {
-  if (status == RealtimeSubscribeStatus.subscribed) {
-    final result = await presenceChannel.track({
-      'user_id': supabase.auth.currentUser!.id,
-      'nick': widget.nick,
-      'room_id': widget.roomId,
-    });
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-  SnackBar(
-    content: Text('Результат track: $result'),
-  ),
-);
-  } else {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Ошибка Presence: $status — $error'),
-      ),
-    );
-  }
-});
-  }    
+  });
+}
 
 void refreshRoomUsers(
   Map<String, Map<String, dynamic>> onlineUsers,
