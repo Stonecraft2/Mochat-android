@@ -1125,7 +1125,6 @@ final scrollController = ScrollController();
   }
   final roomEvents = <ChatMessage>[];
 
-dynamic roomEventsSubscription;
 final Set<String> processedPresenceEvents = {};
   final ValueNotifier<List<Map<String, dynamic>>> roomUsersNotifier =
     ValueNotifier([]);
@@ -1219,6 +1218,7 @@ Future<void> loadMessages() async {
     createdAt: DateTime.parse(row['created_at']),
   ),
 );
+}
 
     if (!mounted) return;
 
@@ -1574,6 +1574,9 @@ void dispose() {
           ),
         ),
 );
+                                                  },
+                      ),
+              ),
               Container(
                 color: Colors.white.withValues(alpha: 0.94),
                 padding: const EdgeInsets.fromLTRB(8, 7, 8, 5),
