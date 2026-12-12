@@ -1151,9 +1151,9 @@ void initState() {
   });
 
   loadMessages();
-  loadRoomEvents();
+  //loadRoomEvents();
   subscribeToMessages();
-  subscribeToRoomEvents();
+  //subscribeToRoomEvents();
   joinRoomPresence();
 
   presenceCleanupTimer = Timer.periodic(
