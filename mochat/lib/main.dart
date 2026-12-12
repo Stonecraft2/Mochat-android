@@ -1154,7 +1154,7 @@ void initState() {
   //loadRoomEvents();
   subscribeToMessages();
   //subscribeToRoomEvents();
-  //joinRoomPresence();
+  joinRoomPresence();
 
   presenceCleanupTimer = Timer.periodic(
     const Duration(seconds: 10),
@@ -1362,34 +1362,7 @@ void joinRoomPresence() {
   }
 })
     .onPresenceSync((payload) {
-    if (!mounted) return;
-
-    try {
-      final currentUserId = supabase.auth.currentUser?.id;
-
-      final onlineUsers = <String, Map<String, dynamic>>{};
-
-      for (final state in presenceChannel.presenceState()) {
-        for (final presence in state.presences) {
-          final user = Map<String, dynamic>.from(
-            presence.payload,
-          );
-
-          final userId = user['user_id']?.toString();
-
-          if (userId == null || userId == currentUserId) {
-            continue;
-          }
-
-          onlineUsers[userId] = user;
-        }
-      }
-
-      refreshRoomUsers(onlineUsers);
-    } catch (e, stackTrace) {
-      debugPrint('PRESENCE ERROR: $e');
-      debugPrint('$stackTrace');
-    }
+  debugPrint('PRESENCE SYNC RECEIVED');
   }).subscribe((status, error) async {
     if (status == RealtimeSubscribeStatus.subscribed) {
       final result = await presenceChannel.track({
