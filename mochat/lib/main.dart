@@ -1154,7 +1154,7 @@ void initState() {
   //loadRoomEvents();
   subscribeToMessages();
   //subscribeToRoomEvents();
-  joinRoomPresence();
+  //joinRoomPresence();
 
   presenceCleanupTimer = Timer.periodic(
     const Duration(seconds: 10),
