@@ -1154,7 +1154,7 @@ void initState() {
   //loadRoomEvents();
   subscribeToMessages();
   //subscribeToRoomEvents();
-  //joinRoomPresence();
+  joinRoomPresence();
 
   presenceCleanupTimer = Timer.periodic(
     const Duration(seconds: 10),
@@ -1365,18 +1365,10 @@ void joinRoomPresence() {
   debugPrint('PRESENCE SYNC RECEIVED');
   }).subscribe((status, error) async {
     if (status == RealtimeSubscribeStatus.subscribed) {
-      final result = await presenceChannel.track({
-        'user_id': supabase.auth.currentUser!.id,
-        'nick': widget.nick,
-        'room_id': widget.roomId,
-      });
-
-      debugPrint('Presence track: $result');
-    } else {
-      debugPrint('Presence error: $status — $error');
+  debugPrint('PRESENCE SUBSCRIBED');
+} else {
+  debugPrint('Presence error: $status — $error');
     }
-  });
-}
 
 void refreshRoomUsers(
   Map<String, Map<String, dynamic>> onlineUsers,
