@@ -1369,6 +1369,8 @@ void joinRoomPresence() {
 } else {
   debugPrint('Presence error: $status — $error');
     }
+      });
+}
 
 void refreshRoomUsers(
   Map<String, Map<String, dynamic>> onlineUsers,
