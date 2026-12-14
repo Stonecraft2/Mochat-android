@@ -1347,15 +1347,14 @@ void joinRoomPresence() {
   }
   }
   presenceChannel = supabase.channel(
-    'room_presence_${widget.roomId}',
-  );
+  'room_presence_${widget.roomId}',
+);
 
-  presenceChannel
-    .onPresenceJoin((key, currentPresences, newPresences) {
-  for (final presence in newPresences) {
-    savePresenceEvent(presence, 'join');
-  }
-})
+presenceChannel.subscribe((status, error) {
+  debugPrint('PRESENCE STATUS: $status');
+  debugPrint('PRESENCE ERROR: $error');
+});
+}
     .onPresenceLeave((key, currentPresences, leftPresences) {
   for (final presence in leftPresences) {
     savePresenceEvent(presence, 'leave');
