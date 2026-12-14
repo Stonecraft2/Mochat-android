@@ -1311,11 +1311,29 @@ void joinRoomPresence() {
     'room_presence_${widget.roomId}',
   );
 
-  presenceChannel.subscribe((status, error) {
-    debugPrint('PRESENCE STATUS: $status');
-    debugPrint('PRESENCE ERROR: $error');
-  });
-}
+  presenceChannel.subscribe((status, error) async {
+  debugPrint('PRESENCE STATUS: $status');
+  debugPrint('PRESENCE ERROR: $error');
+
+  if (status == RealtimeSubscribeStatus.subscribed) {
+    try {
+      final user = supabase.auth.currentUser;
+
+      if (user == null) return;
+
+      final result = await presenceChannel.track({
+        'user_id': user.id,
+        'nick': widget.nick,
+        'room_id': widget.roomId,
+      });
+
+      debugPrint('PRESENCE TRACK: $result');
+    } catch (e) {
+      debugPrint('PRESENCE TRACK ERROR: $e');
+    }
+  }
+});
+  
 void refreshRoomUsers(
   Map<String, Map<String, dynamic>> onlineUsers,
 ) {
