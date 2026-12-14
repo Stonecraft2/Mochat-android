@@ -1203,6 +1203,7 @@ Future<void> loadMessages() async {
           }
         }
       }
+    }
 
     final loadedMessages = <ChatMessage>[];
 
