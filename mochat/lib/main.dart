@@ -1307,70 +1307,15 @@ void subscribeToRoomEvents() {
 }
    
 void joinRoomPresence() {
-  Future<void> savePresenceEvent(
-  dynamic presence,
-  String eventType,
-) async {
-  try {
-    final payload = Map<String, dynamic>.from(
-      presence.payload,
-    );
-
-    final userId = payload['user_id']?.toString();
-    final sessionId = presence.presenceRef?.toString();
-    debugPrint('PRESENCE REF: $sessionId');
-    final observerId = supabase.auth.currentUser?.id;
-
-    if (userId == null ||
-        sessionId == null ||
-        observerId == null ||
-        userId == observerId) {
-      return;
-    }
-
-    final eventKey = '$sessionId:$eventType';
-
-    if (!processedPresenceEvents.add(eventKey)) {
-      return;
-    }
-
-    await supabase.from('room_events').upsert({
-      'room_id': widget.roomId,
-      'user_id': userId,
-      'observer_id': observerId,
-      'session_id': sessionId,
-      'event_type': eventType,
-    }, onConflict: 'room_id,session_id,event_type',
-       ignoreDuplicates: true);
-  } catch (e) {
-    debugPrint('ROOM EVENT ERROR: $e');
-  }
-  }
   presenceChannel = supabase.channel(
-  'room_presence_${widget.roomId}',
-);
+    'room_presence_${widget.roomId}',
+  );
 
-presenceChannel.subscribe((status, error) {
-  debugPrint('PRESENCE STATUS: $status');
-  debugPrint('PRESENCE ERROR: $error');
-});
+  presenceChannel.subscribe((status, error) {
+    debugPrint('PRESENCE STATUS: $status');
+    debugPrint('PRESENCE ERROR: $error');
+  });
 }
-    .onPresenceLeave((key, currentPresences, leftPresences) {
-  for (final presence in leftPresences) {
-    savePresenceEvent(presence, 'leave');
-  }
-})
-    .onPresenceSync((payload) {
-  debugPrint('PRESENCE SYNC RECEIVED');
-  }).subscribe((status, error) async {
-    if (status == RealtimeSubscribeStatus.subscribed) {
-  debugPrint('PRESENCE SUBSCRIBED');
-} else {
-  debugPrint('Presence error: $status — $error');
-    }
-      });
-}
-
 void refreshRoomUsers(
   Map<String, Map<String, dynamic>> onlineUsers,
 ) {
