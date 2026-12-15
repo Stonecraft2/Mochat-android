@@ -1306,34 +1306,64 @@ void subscribeToRoomEvents() {
       });
 }
    
+
 void joinRoomPresence() {
   presenceChannel = supabase.channel(
     'room_presence_${widget.roomId}',
   );
 
-  presenceChannel.subscribe((status, error) async {
-  debugPrint('PRESENCE STATUS: $status');
-  debugPrint('PRESENCE ERROR: $error');
+  presenceChannel
+      .onPresenceJoin((key, currentPresences, newPresences) {
+    for (final presence in newPresences) {
+      final payload = presence.payload;
 
-  if (status == RealtimeSubscribeStatus.subscribed) {
-    try {
-      final user = supabase.auth.currentUser;
+      final userId = payload['user_id']?.toString();
+      final nick = payload['nick']?.toString();
 
-      if (user == null) return;
+      if (userId == null ||
+          nick == null ||
+          userId == supabase.auth.currentUser?.id) {
+        continue;
+      }
 
-      final result = await presenceChannel.track({
-        'user_id': user.id,
-        'nick': widget.nick,
-        'room_id': widget.roomId,
+      if (!mounted) return;
+
+      setState(() {
+        roomEvents.add(
+          ChatMessage(
+            nick,
+            'зашёл',
+            moBlueDark,
+            isSystem: true,
+            createdAt: DateTime.now(),
+          ),
+        );
       });
-
-      debugPrint('PRESENCE TRACK: $result');
-    } catch (e) {
-      debugPrint('PRESENCE TRACK ERROR: $e');
     }
-  }
-});
+  });
+
+  presenceChannel.subscribe((status, error) async {
+    debugPrint('PRESENCE STATUS: $status');
+    debugPrint('PRESENCE ERROR: $error');
+
+    if (status == RealtimeSubscribeStatus.subscribed) {
+      try {
+        final user = supabase.auth.currentUser;
+
+        if (user == null) return;
+
+        await presenceChannel.track({
+          'user_id': user.id,
+          'nick': widget.nick,
+          'room_id': widget.roomId,
+        });
+      } catch (e) {
+        debugPrint('PRESENCE TRACK ERROR: $e');
+      }
+    }
+  });
 }
+
   
 void refreshRoomUsers(
   Map<String, Map<String, dynamic>> onlineUsers,
