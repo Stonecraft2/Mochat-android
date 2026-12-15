@@ -1333,6 +1333,7 @@ void joinRoomPresence() {
     }
   }
 });
+}
   
 void refreshRoomUsers(
   Map<String, Map<String, dynamic>> onlineUsers,
