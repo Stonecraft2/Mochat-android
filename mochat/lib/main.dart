@@ -1104,329 +1104,288 @@ class ChatPage extends StatefulWidget {
 class _ChatPageState extends State<ChatPage> {
   final supabase = Supabase.instance.client;
 
-dynamic messagesSubscription;
-dynamic presenceChannel;
-dynamic roomEventsSubscription;
+  RealtimeChannel? messagesChannel;
+  RealtimeChannel? presenceChannel;
 
-final controller = TextEditingController();
-final scrollController = ScrollController();
+  final controller = TextEditingController();
+  final scrollController = ScrollController();
 
   final messages = <ChatMessage>[];
-  List<ChatMessage> get allChatItems {
-  final items = [...messages, ...roomEvents];
-
-  items.sort((a, b) {
-  final dateA = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-  final dateB = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-  return dateA.compareTo(dateB);
-});
-
-  return items;
-  }
   final roomEvents = <ChatMessage>[];
 
-final Set<String> processedPresenceEvents = {};
+  List<ChatMessage> get allChatItems {
+    final items = [...messages, ...roomEvents];
+    items.sort((a, b) {
+      final dateA = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final dateB = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      return dateA.compareTo(dateB);
+    });
+    return items;
+  }
+
   final ValueNotifier<List<Map<String, dynamic>>> roomUsersNotifier =
-    ValueNotifier([]);
+      ValueNotifier([]);
   final Map<String, Map<String, dynamic>> knownRoomUsers = {};
-final Map<String, DateTime> roomUsersLastSeen = {};
+  final Map<String, DateTime> roomUsersLastSeen = {};
 
-Timer? presenceCleanupTimer;
+  Timer? presenceCleanupTimer;
+  static const Duration presenceGracePeriod = Duration(minutes: 5);
 
-static const Duration presenceGracePeriod =
-    Duration(minutes: 5);
   bool isLoading = true;
   bool showWelcome = true;
 
   @override
-void initState() {
-  super.initState();
+  void initState() {
+    super.initState();
 
-  Future.delayed(const Duration(seconds: 30), () {
-    if (!mounted) return;
-
-    setState(() {
-      showWelcome = false;
-    });
-  });
-
-  loadMessages();
-  //loadRoomEvents();
-  subscribeToMessages();
-  //subscribeToRoomEvents();
-  joinRoomPresence();
-
-  presenceCleanupTimer = Timer.periodic(
-    const Duration(seconds: 10),
-    (_) {
+    Future.delayed(const Duration(seconds: 30), () {
       if (!mounted) return;
-      removeExpiredRoomUsers();
-    },
-  );
-}
-  
-Future<void> loadMessages() async {
-  try {
-    final data = await supabase
-        .from('messages')
-        .select('sender_id, content, created_at')
-        .eq('room_id', widget.roomId)
-        .order('created_at', ascending: true);
+      setState(() {
+        showWelcome = false;
+      });
+    });
 
-    final senderIds = data
-        .map((row) => row['sender_id'] as String)
-        .toSet()
-        .toList();
+    loadMessages();
+    subscribeToMessages();
+    joinRoomPresence();
 
-    final names = <String, String>{};
-    final colors = <String, Color>{};
+    presenceCleanupTimer = Timer.periodic(
+      const Duration(seconds: 10),
+      (_) {
+        if (!mounted) return;
+        removeExpiredRoomUsers();
+      },
+    );
+  }
 
-    if (senderIds.isNotEmpty) {
-      final profiles = await supabase
-          .from('profiles')
-          .select('id, username, nickname_color')
-          .inFilter('id', senderIds);
+  Future<void> loadMessages() async {
+    try {
+      final data = await supabase
+          .from('messages')
+          .select('sender_id, content, created_at')
+          .eq('room_id', widget.roomId)
+          .order('created_at', ascending: true);
 
-      for (final profile in profiles) {
-        final id = profile['id'] as String;
+      final senderIds = data
+          .map((row) => row['sender_id'] as String)
+          .toSet()
+          .toList();
 
-        names[id] =
-            profile['username'] as String? ?? 'Пользователь';
+      final names = <String, String>{};
+      final colors = <String, Color>{};
 
-        final rawColor = profile['nickname_color'] as String?;
+      if (senderIds.isNotEmpty) {
+        final profiles = await supabase
+            .from('profiles')
+            .select('id, username, nickname_color')
+            .inFilter('id', senderIds);
 
-        if (rawColor != null && rawColor.isNotEmpty) {
-          final colorValue = int.tryParse(rawColor, radix: 16);
+        for (final profile in profiles) {
+          final id = profile['id'] as String;
+          names[id] = profile['username'] as String? ?? 'Пользователь';
 
-          if (colorValue != null) {
-            colors[id] = Color(colorValue);
+          final rawColor = profile['nickname_color'] as String?;
+          if (rawColor != null && rawColor.isNotEmpty) {
+            final colorValue = int.tryParse(rawColor, radix: 16);
+            if (colorValue != null) {
+              colors[id] = Color(colorValue);
+            }
           }
         }
       }
-    }
 
-    final loadedMessages = <ChatMessage>[];
-
-    for (final row in data) {
-      final senderId = row['sender_id'] as String;
-
-      loadedMessages.add(
-  ChatMessage(
-    names[senderId] ?? 'Пользователь',
-    row['content'] as String,
-    colors[senderId] ?? moBlueDark,
-    createdAt: DateTime.parse(row['created_at']),
-  ),
-);
-}
-
-    if (!mounted) return;
-
-    setState(() {
-      messages
-        ..clear()
-        ..addAll(loadedMessages);
-      isLoading = false;
-    });
-
-  } catch (e) {
-    if (!mounted) return;
-
-    setState(() {
-      isLoading = false;
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Ошибка загрузки сообщений: $e')),
-    );
-  }
-}
-
-  Future<void> loadRoomEvents() async {
-  try {
-    final currentUserId = supabase.auth.currentUser?.id;
-
-    final data = await supabase
-        .from('room_events')
-        .select('user_id, nick, user_role, event_type, created_at')
-        .eq('room_id', widget.roomId)
-        .order('created_at', ascending: true);
-
-    final loadedEvents = <ChatMessage>[];
-
-    for (final row in data) {
-      if (row['user_id'] == currentUserId) continue;
-
-      final nick = row['nick'] as String? ?? 'Пользователь';
-      final isAdmin = row['user_role'] == 'owner';
-      final isJoin = row['event_type'] == 'join';
-
-      loadedEvents.add(
-        ChatMessage(
-          '',
-          '$nick ${isJoin ? 'зашёл' : 'вышел'}${isAdmin ? ' админ' : ''}',
-          isJoin ? moGreen : moRed,
-          isSystem: true,
-          createdAt: DateTime.parse(row['created_at']),
-        ),
-      );
-    }
-
-    if (!mounted) return;
-
-    setState(() {
-      roomEvents
-        ..clear()
-        ..addAll(loadedEvents);
-    });
-  } catch (e) {
-    debugPrint('ROOM EVENTS LOAD ERROR: $e');
-  }
-  }
-  
-  void subscribeToMessages() {
-  messagesSubscription = supabase
-      .from('messages')
-      .stream(primaryKey: ['id'])
-      .eq('room_id', widget.roomId)
-      .listen((data) {
-        if (!mounted) return;
-        loadMessages();
-      });
-}
-
-void subscribeToRoomEvents() {
-  roomEventsSubscription = supabase
-      .from('room_events')
-      .stream(primaryKey: ['id'])
-      .eq('room_id', widget.roomId)
-      .listen((data) {
-        if (!mounted) return;
-        loadRoomEvents();
-      });
-}
-   
-
-void joinRoomPresence() {
-  presenceChannel = supabase.channel(
-    'room_presence_${widget.roomId}',
-  );
-
-  presenceChannel
-      .onPresenceJoin((key, currentPresences, newPresences) {
-    for (final presence in newPresences) {
-      final payload = presence.payload;
-
-      final userId = payload['user_id']?.toString();
-      final nick = payload['nick']?.toString();
-
-      if (userId == null ||
-          nick == null ||
-          userId == supabase.auth.currentUser?.id) {
-        continue;
+      final loadedMessages = <ChatMessage>[];
+      for (final row in data) {
+        final senderId = row['sender_id'] as String;
+        loadedMessages.add(
+          ChatMessage(
+            names[senderId] ?? 'Пользователь',
+            row['content'] as String,
+            colors[senderId] ?? moBlueDark,
+            createdAt: DateTime.parse(row['created_at']),
+          ),
+        );
       }
 
       if (!mounted) return;
 
       setState(() {
-        roomEvents.add(
-          ChatMessage(
-            nick,
-            'зашёл',
-            moBlueDark,
-            isSystem: true,
-            createdAt: DateTime.now(),
-          ),
-        );
+        messages
+          ..clear()
+          ..addAll(loadedMessages);
+        isLoading = false;
       });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        isLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Ошибка загрузки сообщений: $e')),
+      );
     }
-  });
-
-  presenceChannel.subscribe((status, error) async {
-    debugPrint('PRESENCE STATUS: $status');
-    debugPrint('PRESENCE ERROR: $error');
-
-    if (status == RealtimeSubscribeStatus.subscribed) {
-      try {
-        final user = supabase.auth.currentUser;
-
-        if (user == null) return;
-
-        await presenceChannel.track({
-          'user_id': user.id,
-          'nick': widget.nick,
-          'room_id': widget.roomId,
-        });
-      } catch (e) {
-        debugPrint('PRESENCE TRACK ERROR: $e');
-      }
-    }
-  });
-}
-
-  
-void refreshRoomUsers(
-  Map<String, Map<String, dynamic>> onlineUsers,
-) {
-  final now = DateTime.now();
-
-  onlineUsers.forEach((userId, user) {
-    knownRoomUsers[userId] = user;
-    roomUsersLastSeen[userId] = now;
-  });
-
-  removeExpiredRoomUsers();
-
-  roomUsersNotifier.value = knownRoomUsers.values
-      .map((user) => Map<String, dynamic>.from(user))
-      .toList();
-}
-
-void removeExpiredRoomUsers() {
-  final now = DateTime.now();
-
-  final expiredIds = roomUsersLastSeen.entries
-      .where(
-        (entry) =>
-            now.difference(entry.value) >= presenceGracePeriod,
-      )
-      .map((entry) => entry.key)
-      .toList();
-
-  for (final userId in expiredIds) {
-    roomUsersLastSeen.remove(userId);
-    knownRoomUsers.remove(userId);
   }
 
-  if (expiredIds.isNotEmpty) {
+  void subscribeToMessages() {
+    messagesChannel = supabase
+        .channel('public:messages:${widget.roomId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'messages',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'room_id',
+            value: widget.roomId,
+          ),
+          callback: (payload) {
+            if (!mounted) return;
+            loadMessages();
+          },
+        )
+        .subscribe();
+  }
+
+  void joinRoomPresence() {
+    try {
+      final currentUserId = supabase.auth.currentUser?.id;
+      presenceChannel = supabase.channel('room_presence_${widget.roomId}');
+
+      presenceChannel!
+          .onPresenceSync((_) {
+            if (!mounted || presenceChannel == null) return;
+            final state = presenceChannel!.presenceState();
+            final onlineUsers = <String, Map<String, dynamic>>{};
+
+            for (final item in state) {
+              for (final presence in item.presences) {
+                final payload = presence.payload;
+                final uid = payload['user_id']?.toString();
+                if (uid != null) {
+                  onlineUsers[uid] = Map<String, dynamic>.from(payload);
+                }
+              }
+            }
+            refreshRoomUsers(onlineUsers);
+          })
+          .onPresenceJoin((payload) {
+            if (!mounted) return;
+            for (final presence in payload.newPresences) {
+              final data = presence.payload;
+              final userId = data['user_id']?.toString();
+              final nick = data['nick']?.toString();
+
+              if (userId == null || nick == null || userId == currentUserId) {
+                continue;
+              }
+
+              setState(() {
+                roomEvents.add(
+                  ChatMessage(
+                    '',
+                    '$nick зашёл в комнату',
+                    moGreen,
+                    isSystem: true,
+                    createdAt: DateTime.now(),
+                  ),
+                );
+              });
+            }
+          })
+          .onPresenceLeave((payload) {
+            if (!mounted) return;
+            for (final presence in payload.leftPresences) {
+              final data = presence.payload;
+              final userId = data['user_id']?.toString();
+              final nick = data['nick']?.toString();
+
+              if (userId == null || nick == null || userId == currentUserId) {
+                continue;
+              }
+
+              setState(() {
+                roomEvents.add(
+                  ChatMessage(
+                    '',
+                    '$nick вышел из комнаты',
+                    moRed,
+                    isSystem: true,
+                    createdAt: DateTime.now(),
+                  ),
+                );
+              });
+            }
+          })
+          .subscribe((status, error) async {
+            if (status == RealtimeSubscribeStatus.subscribed) {
+              final user = supabase.auth.currentUser;
+              if (user == null) return;
+              await presenceChannel?.track({
+                'user_id': user.id,
+                'nick': widget.nick,
+                'room_id': widget.roomId,
+              });
+            }
+          });
+    } catch (e) {
+      debugPrint('PRESENCE INIT ERROR: $e');
+    }
+  }
+  void refreshRoomUsers(Map<String, Map<String, dynamic>> onlineUsers) {
+    final now = DateTime.now();
+
+    onlineUsers.forEach((userId, user) {
+      knownRoomUsers[userId] = user;
+      roomUsersLastSeen[userId] = now;
+    });
+
+    removeExpiredRoomUsers();
+
     roomUsersNotifier.value = knownRoomUsers.values
         .map((user) => Map<String, dynamic>.from(user))
         .toList();
   }
-}
 
-void dispose() {
-  presenceCleanupTimer?.cancel();
-  if (messagesSubscription != null) {
-    messagesSubscription.cancel();
+  void removeExpiredRoomUsers() {
+    final now = DateTime.now();
+
+    final expiredIds = roomUsersLastSeen.entries
+        .where(
+          (entry) => now.difference(entry.value) >= presenceGracePeriod,
+        )
+        .map((entry) => entry.key)
+        .toList();
+
+    for (final userId in expiredIds) {
+      roomUsersLastSeen.remove(userId);
+      knownRoomUsers.remove(userId);
+    }
+
+    if (expiredIds.isNotEmpty) {
+      roomUsersNotifier.value = knownRoomUsers.values
+          .map((user) => Map<String, dynamic>.from(user))
+          .toList();
+    }
   }
-  if (roomEventsSubscription != null) {
-  roomEventsSubscription.cancel();
+
+  @override
+  void dispose() {
+    presenceCleanupTimer?.cancel();
+
+    if (messagesChannel != null) {
+      supabase.removeChannel(messagesChannel!);
+    }
+
+    if (presenceChannel != null) {
+      presenceChannel!.untrack();
+      supabase.removeChannel(presenceChannel!);
+    }
+
+    roomUsersNotifier.dispose();
+    controller.dispose();
+    scrollController.dispose();
+    super.dispose();
   }
-
-  if (presenceChannel != null) {
-    presenceChannel.untrack();
-    supabase.removeChannel(presenceChannel);
-  }
-
-  roomUsersNotifier.dispose();
-
-  controller.dispose();
-  scrollController.dispose();
-  super.dispose();
-}
-
-  
 
   Future<void> send() async {
     final value = controller.text.trim();
@@ -1457,7 +1416,6 @@ void dispose() {
       });
     } catch (e) {
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Ошибка отправки сообщения: $e')),
       );
@@ -1466,28 +1424,31 @@ void dispose() {
 
   @override
   Widget build(BuildContext context) {
+    final items = allChatItems;
+
     return Scaffold(
       body: SnowBackground(
         child: SafeArea(
           child: Column(
             children: [
               BlueHeader(
-  title: widget.room,
-),
+                title: widget.room,
+              ),
               if (showWelcome)
-              Container(
-  width: double.infinity,
-  color: const Color(0xFFE3F4FA),
-  padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 10),
-  child: Text(
-    'Добро пожаловать в ${widget.room}!',
-    textAlign: TextAlign.center,
-    style: const TextStyle(
-      color: moBlueDark,
-      fontWeight: FontWeight.bold,
-    ),
-  ),
-),
+                Container(
+                  width: double.infinity,
+                  color: const Color(0xFFE3F4FA),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 7, horizontal: 10),
+                  child: Text(
+                    'Добро пожаловать в ${widget.room}!',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: moBlueDark,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
               Expanded(
                 child: isLoading
                     ? const Center(
@@ -1498,43 +1459,44 @@ void dispose() {
                     : ListView.builder(
                         controller: scrollController,
                         padding: const EdgeInsets.all(12),
-                        itemCount: allChatItems.length,
+                        itemCount: items.length,
                         itemBuilder: (context, index) {
-                          final item = allChatItems[index];
+                          final item = items[index];
                           return Padding(
-  padding: const EdgeInsets.symmetric(vertical: 4),
-  child: item.isSystem
-      ? Text(
-          item.message,
-          textAlign: TextAlign.left,
-          style: TextStyle(
-            color: item.color,
-            fontSize: 15,
-          ),
-        )
-      : RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: '${item.nick}: ',
-                style: TextStyle(
-                  color: item.color,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                ),
-              ),
-              TextSpan(
-                text: item.message,
-                style: const TextStyle(
-                  color: Colors.black87,
-                  fontSize: 15,
-                ),
-              ),
-            ],
-          ),
-        ),
-);
-                                                  },
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: item.isSystem
+                                ? Text(
+                                    item.message,
+                                    textAlign: TextAlign.left,
+                                    style: TextStyle(
+                                      color: item.color,
+                                      fontSize: 14,
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                                  )
+                                : RichText(
+                                    text: TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: '${item.nick}: ',
+                                          style: TextStyle(
+                                            color: item.color,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                        TextSpan(
+                                          text: item.message,
+                                          style: const TextStyle(
+                                            color: Colors.black87,
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                          );
+                        },
                       ),
               ),
               Container(
@@ -1577,21 +1539,21 @@ void dispose() {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     TextButton.icon(
-  onPressed: () {
-    showDialog(
-      context: context,
-      barrierDismissible: true,
-      builder: (_) => PeoplePage(
-        peopleNotifier: roomUsersNotifier,
-      ),
-    );
-  },
-  icon: const Icon(Icons.people, color: Colors.white),
-  label: const Text(
-    'Люди',
-    style: TextStyle(color: Colors.white),
-  ),
-),
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          barrierDismissible: true,
+                          builder: (_) => PeoplePage(
+                            peopleNotifier: roomUsersNotifier,
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.people, color: Colors.white),
+                      label: const Text(
+                        'Люди',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
                     TextButton.icon(
                       onPressed: () => showChatMenu(context, widget.nick),
                       icon: const Icon(Icons.menu, color: Colors.white),
@@ -1608,6 +1570,7 @@ void dispose() {
     );
   }
 }
+
 
 void showEmojiPicker(BuildContext context, ValueChanged<String> onSelect) {
   const emojis = ['😀', '😂', '😍', '😘', '😉', '😊', '😎', '😭', '❤️', '👍'];
