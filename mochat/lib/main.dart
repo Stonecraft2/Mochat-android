@@ -1429,16 +1429,23 @@ class _ChatPageState extends State<ChatPage> {
         .map((user) => Map<String, dynamic>.from(user))
         .toList();
   }
-    Future<void> leaveRoomExplicitly() async {
-    final user = supabase.auth.currentUser;
-    if (user == null || presenceChannel == null) return;
+    
 
-    String userRole = 'member';
-    try {
-      userRole = (await AuthService.getUserRole()) ?? 'member';
-    } catch (_) {}
+Future<void> leaveRoomExplicitly() async {
+  final user = supabase.auth.currentUser;
+  final channel = presenceChannel;
 
-    await presenceChannel!.sendBroadcastMessage(
+  if (user == null || channel == null) return;
+
+  String userRole = 'member';
+
+  try {
+    userRole = (await AuthService.getUserRole()) ?? 'member';
+  } catch (_) {}
+
+  // Сначала отправляем сигнал остальным участникам.
+  try {
+    await channel.sendBroadcastMessage(
       event: 'explicit_leave',
       payload: {
         'user_id': user.id,
@@ -1446,10 +1453,28 @@ class _ChatPageState extends State<ChatPage> {
         'role': userRole,
       },
     );
-      
-    await Future.delayed(const Duration(milliseconds: 250));
-    }
-  
+  } catch (e) {
+    debugPrint('EXPLICIT LEAVE ERROR: $e');
+  }
+
+  // Затем отключаем Presence.
+  try {
+    await channel.untrack();
+  } catch (e) {
+    debugPrint('PRESENCE UNTRACK ERROR: $e');
+  }
+
+  // Закрываем старый канал.
+  try {
+    await supabase.removeChannel(channel);
+  } catch (e) {
+    debugPrint('PRESENCE REMOVE ERROR: $e');
+  }
+
+  if (identical(presenceChannel, channel)) {
+    presenceChannel = null;
+  }
+}
 
   @override
   void dispose() {
