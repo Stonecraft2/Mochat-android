@@ -1322,7 +1322,7 @@ class _ChatPageState extends State<ChatPage> {
               }
 
               pendingLeaveTimers[userId]?.cancel();
-              pendingLeaveTimers[userId] = Timer(const Duration(seconds: 8), () {
+              pendingLeaveTimers[userId] = Timer(const Duration(minutes: 5)
                 if (!mounted) return;
                 pendingLeaveTimers.remove(userId);
                 announcedOnlineUsers.remove(userId);
@@ -1343,6 +1343,40 @@ class _ChatPageState extends State<ChatPage> {
               });
             }
           })
+                .onBroadcast(
+          event: 'explicit_leave',
+          callback: (payload) {
+            if (!mounted) return;
+            final userId = payload['user_id']?.toString();
+            final nick = payload['nick']?.toString();
+            final isAdmin = payload['role'] == 'owner';
+            final statusText = isAdmin ? ' (админ)' : '';
+
+            if (userId == null || nick == null || userId == currentUserId) {
+              return;
+            }
+
+            // Отменяем 5-минутный таймер и удаляем пользователя мгновенно
+            pendingLeaveTimers[userId]?.cancel();
+            pendingLeaveTimers.remove(userId);
+            announcedOnlineUsers.remove(userId);
+            knownRoomUsers.remove(userId);
+            updateUsersNotifier();
+
+            setState(() {
+              roomEvents.add(
+                ChatMessage(
+                  '',
+                  '$nick$statusText вышел',
+                  moRed,
+                  isSystem: true,
+                  createdAt: DateTime.now(),
+                ),
+              );
+            });
+          },
+        )
+
           .subscribe((status, error) async {
             if (status == RealtimeSubscribeStatus.subscribed) {
               final user = supabase.auth.currentUser;
@@ -1573,8 +1607,12 @@ class _ChatPageState extends State<ChatPage> {
                         style: TextStyle(color: Colors.white),
                       ),
                     ),
-                    TextButton.icon(
-                      onPressed: () => showChatMenu(context, widget.nick),
+                                        TextButton.icon(
+                      onPressed: () => showChatMenu(
+                        context,
+                        widget.nick,
+                        onLeaveRoom: leaveRoomExplicitly,
+                      ),
                       icon: const Icon(Icons.menu, color: Colors.white),
                       label: const Text('Меню',
                           style: TextStyle(color: Colors.white)),
@@ -1622,7 +1660,11 @@ void showEmojiPicker(BuildContext context, ValueChanged<String> onSelect) {
   );
 }
 
-void showChatMenu(BuildContext context, String nick) {
+void showChatMenu(
+  BuildContext context,
+  String nick, {
+  Future<void> Function()? onLeaveRoom,
+}) {
   showModalBottomSheet(
     context: context,
     useSafeArea: true,
@@ -1639,11 +1681,14 @@ void showChatMenu(BuildContext context, String nick) {
               onTap: () async {
                 Navigator.pop(sheetContext);
 
-                final role = await AuthService.getUserRole();
+                if (onLeaveRoom != null) {
+                  await onLeaveRoom();
+                }
 
+                final role = await AuthService.getUserRole();
                 if (!context.mounted) return;
 
-                Navigator.push(
+                Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
                     builder: (_) => RoomsPage(
@@ -1654,6 +1699,7 @@ void showChatMenu(BuildContext context, String nick) {
                 );
               },
             ),
+
             ListTile(
               leading: const Icon(Icons.store),
               title: const Text('Чат-портал'),
