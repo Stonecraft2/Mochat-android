@@ -1126,7 +1126,7 @@ class _ChatPageState extends State<ChatPage> {
 
       final ValueNotifier<List<Map<String, dynamic>>> roomUsersNotifier =
       ValueNotifier([]);
-  final Set<String> explicitlyLeftUsers = {};
+  final Map<String, Map<String, dynamic>> knownRoomUsers = {};
   
   
   bool isLoading = true;
@@ -1143,10 +1143,12 @@ class _ChatPageState extends State<ChatPage> {
       });
     });
 
-    loadMessages();
+        loadMessages();
     subscribeToMessages();
-    joinRoomPresence();
+    loadRoomMembers();
+    subscribeToRoomMembers();
   }
+
 
   Future<void> loadMessages() async {
     try {
