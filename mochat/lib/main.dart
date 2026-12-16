@@ -1123,12 +1123,11 @@ class _ChatPageState extends State<ChatPage> {
     return items;
   }
 
-    final ValueNotifier<List<Map<String, dynamic>>> roomUsersNotifier =
+      final ValueNotifier<List<Map<String, dynamic>>> roomUsersNotifier =
       ValueNotifier([]);
   final Map<String, Map<String, dynamic>> knownRoomUsers = {};
   final Map<String, Timer> pendingLeaveTimers = {};
-  final Set<String> announcedOnlineUsers = {}; // <--- ДОБАВИТЬ ЭТУ СТРОКУ
-  bool initialSyncDone = false;                // <--- ДОБАВИТЬ ЭТУ СТРОКУ
+  final Set<String> explicitlyLeftUsers = {};
   
   
   bool isLoading = true;
@@ -1238,14 +1237,10 @@ class _ChatPageState extends State<ChatPage> {
         .subscribe();
   }
 
-    void joinRoomPresence() {
+      void joinRoomPresence() {
     final currentUserId = supabase.auth.currentUser?.id;
-    presenceChannel = supabase.channel(
-  'room_presence_${widget.roomId}',
-  opts: const RealtimeChannelConfig(
-    ack: true,
-  ),
-);
+    presenceChannel = supabase.channel('room_presence_${widget.roomId}');
+
     presenceChannel!
         .onPresenceSync((_) {
           if (!mounted || presenceChannel == null) return;
@@ -1258,7 +1253,7 @@ class _ChatPageState extends State<ChatPage> {
                 for (final presence in item.presences) {
                   final payload = presence.payload;
                   final uid = payload['user_id']?.toString();
-                  if (uid != null) {
+                  if (uid != null && payload['status'] != 'leaving') {
                     onlineUsers[uid] = Map<String, dynamic>.from(payload);
                   }
                 }
@@ -1269,7 +1264,7 @@ class _ChatPageState extends State<ChatPage> {
                   for (final presence in presencesList) {
                     final payload = presence.payload;
                     final uid = payload['user_id']?.toString();
-                    if (uid != null) {
+                    if (uid != null && payload['status'] != 'leaving') {
                       onlineUsers[uid] = Map<String, dynamic>.from(payload);
                     }
                   }
@@ -1295,7 +1290,32 @@ class _ChatPageState extends State<ChatPage> {
               continue;
             }
 
-            // Если человек был в списке ожидания (свернул приложение) — просто отменяем выход
+            // Если человек нажал "Сменить комнату" — удаляем мгновенно!
+            if (data['status'] == 'leaving') {
+              pendingLeaveTimers[userId]?.cancel();
+              pendingLeaveTimers.remove(userId);
+              explicitlyLeftUsers.add(userId);
+              knownRoomUsers.remove(userId);
+              updateUsersNotifier();
+
+              setState(() {
+                roomEvents.add(
+                  ChatMessage(
+                    '',
+                    '$nick$statusText вышел',
+                    moRed,
+                    isSystem: true,
+                    createdAt: DateTime.now(),
+                  ),
+                );
+              });
+              continue;
+            }
+
+            // Обычный вход в комнату — убираем из списка вышедших
+            explicitlyLeftUsers.remove(userId);
+
+            // Если человек просто свернул и вернулся за 5 минут — отменяем выход
             if (pendingLeaveTimers.containsKey(userId)) {
               pendingLeaveTimers[userId]?.cancel();
               pendingLeaveTimers.remove(userId);
@@ -1336,6 +1356,11 @@ class _ChatPageState extends State<ChatPage> {
               continue;
             }
 
+            // Если уже вышел по кнопке "Сменить комнату" — таймер не запускаем
+            if (explicitlyLeftUsers.contains(userId)) {
+              continue;
+            }
+
             pendingLeaveTimers[userId]?.cancel();
             pendingLeaveTimers[userId] = Timer(const Duration(minutes: 5), () {
               if (!mounted) return;
@@ -1357,41 +1382,6 @@ class _ChatPageState extends State<ChatPage> {
             });
           }
         })
-        .onBroadcast(
-          event: 'explicit_leave',
-          callback: (rawPayload) {
-            if (!mounted) return;
-            final data = rawPayload['payload'] is Map
-                ? Map<String, dynamic>.from(rawPayload['payload'])
-                : rawPayload;
-
-            final userId = data['user_id']?.toString();
-            final nick = data['nick']?.toString();
-            final isAdmin = data['role'] == 'owner';
-            final statusText = isAdmin ? ' (админ)' : '';
-
-            if (userId == null || nick == null || userId == currentUserId) {
-              return;
-            }
-
-            pendingLeaveTimers[userId]?.cancel();
-            pendingLeaveTimers.remove(userId);
-            knownRoomUsers.remove(userId);
-            updateUsersNotifier();
-
-            setState(() {
-              roomEvents.add(
-                ChatMessage(
-                  '',
-                  '$nick$statusText вышел',
-                  moRed,
-                  isSystem: true,
-                  createdAt: DateTime.now(),
-                ),
-              );
-            });
-          },
-        )
         .subscribe((status, error) async {
           if (status == RealtimeSubscribeStatus.subscribed) {
             final user = supabase.auth.currentUser;
@@ -1407,79 +1397,72 @@ class _ChatPageState extends State<ChatPage> {
               'nick': widget.nick,
               'room_id': widget.roomId,
               'role': userRole,
+              'status': 'online',
             });
           }
         });
   }
-  
+
   void refreshRoomUsers(Map<String, Map<String, dynamic>> onlineUsers) {
     onlineUsers.forEach((userId, user) {
-      knownRoomUsers[userId] = user;
+      if (!explicitlyLeftUsers.contains(userId)) {
+        knownRoomUsers[userId] = user;
+      }
     });
 
     knownRoomUsers.removeWhere(
       (userId, _) =>
-          !onlineUsers.containsKey(userId) &&
-          !pendingLeaveTimers.containsKey(userId),
+          explicitlyLeftUsers.contains(userId) ||
+          (!onlineUsers.containsKey(userId) &&
+              !pendingLeaveTimers.containsKey(userId)),
     );
 
     updateUsersNotifier();
   }
-
-              
-              
   void updateUsersNotifier() {
     roomUsersNotifier.value = knownRoomUsers.values
         .map((user) => Map<String, dynamic>.from(user))
         .toList();
   }
-    
 
-Future<void> leaveRoomExplicitly() async {
-  final user = supabase.auth.currentUser;
-  final channel = presenceChannel;
+  Future<void> leaveRoomExplicitly() async {
+    final user = supabase.auth.currentUser;
+    final channel = presenceChannel;
 
-  if (user == null || channel == null) return;
+    if (user == null || channel == null) return;
 
-  String userRole = 'member';
+    String userRole = 'member';
+    try {
+      userRole = (await AuthService.getUserRole()) ?? 'member';
+    } catch (_) {}
 
-  try {
-    userRole = (await AuthService.getUserRole()) ?? 'member';
-  } catch (_) {}
-
-  // Сначала отправляем сигнал остальным участникам.
-  try {
-    await channel.sendBroadcastMessage(
-      event: 'explicit_leave',
-      payload: {
+    try {
+      await channel.track({
         'user_id': user.id,
         'nick': widget.nick,
+        'room_id': widget.roomId,
         'role': userRole,
-      },
-    );
-  } catch (e) {
-    debugPrint('EXPLICIT LEAVE ERROR: $e');
+        'status': 'leaving',
+      });
+      await Future.delayed(const Duration(milliseconds: 300));
+    } catch (e) {
+      debugPrint('EXPLICIT LEAVE TRACK ERROR: $e');
+    }
+
+    try {
+      await channel.untrack();
+    } catch (_) {}
+
+    try {
+      await supabase.removeChannel(channel);
+    } catch (_) {}
+
+    if (identical(presenceChannel, channel)) {
+      presenceChannel = null;
+    }
   }
 
-  // Затем отключаем Presence.
-  try {
-    await channel.untrack();
-  } catch (e) {
-    debugPrint('PRESENCE UNTRACK ERROR: $e');
-  }
-
-  // Закрываем старый канал.
-  try {
-    await supabase.removeChannel(channel);
-  } catch (e) {
-    debugPrint('PRESENCE REMOVE ERROR: $e');
-  }
-
-  if (identical(presenceChannel, channel)) {
-    presenceChannel = null;
-  }
-}
-
+  
   @override
   void dispose() {
     for (final timer in pendingLeaveTimers.values) {
