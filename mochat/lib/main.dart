@@ -1344,20 +1344,23 @@ class _ChatPageState extends State<ChatPage> {
               });
             }
           })
-                .onBroadcast(
+                        .onBroadcast(
           event: 'explicit_leave',
-          callback: (payload) {
+          callback: (rawPayload) {
             if (!mounted) return;
-            final userId = payload['user_id']?.toString();
-            final nick = payload['nick']?.toString();
-            final isAdmin = payload['role'] == 'owner';
+            final data = rawPayload['payload'] is Map
+                ? Map<String, dynamic>.from(rawPayload['payload'])
+                : rawPayload;
+
+            final userId = data['user_id']?.toString();
+            final nick = data['nick']?.toString();
+            final isAdmin = data['role'] == 'owner';
             final statusText = isAdmin ? ' (админ)' : '';
 
             if (userId == null || nick == null || userId == currentUserId) {
               return;
             }
 
-            // Отменяем 5-минутный таймер и удаляем пользователя мгновенно
             pendingLeaveTimers[userId]?.cancel();
             pendingLeaveTimers.remove(userId);
             announcedOnlineUsers.remove(userId);
@@ -1434,6 +1437,8 @@ class _ChatPageState extends State<ChatPage> {
         'role': userRole,
       },
     );
+      
+    await Future.delayed(const Duration(milliseconds: 250));
     }
   
 
