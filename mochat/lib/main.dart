@@ -1146,15 +1146,6 @@ class _ChatPageState extends State<ChatPage> {
     subscribeToMessages();
     joinRoomPresence();
   }
-  
-    presenceCleanupTimer = Timer.periodic(
-      const Duration(seconds: 10),
-      (_) {
-        if (!mounted) return;
-        removeExpiredRoomUsers();
-      },
-    );
-  }
 
   Future<void> loadMessages() async {
     try {
