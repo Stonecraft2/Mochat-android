@@ -1242,31 +1242,63 @@ class _ChatPageState extends State<ChatPage> {
     presenceChannel = supabase.channel('room_presence_${widget.roomId}');
 
     presenceChannel!
-        .onPresenceSync((_) {
+                .onPresenceSync((_) {
           if (!mounted || presenceChannel == null) return;
           try {
             final dynamic rawState = presenceChannel!.presenceState();
             final onlineUsers = <String, Map<String, dynamic>>{};
 
+            void handlePresencePayload(Map<String, dynamic> payload) {
+              final uid = payload['user_id']?.toString();
+              final nick = payload['nick']?.toString();
+              if (uid == null || uid == currentUserId) return;
+
+              // Если участник сменил статус на 'leaving' — удаляем МГНОВЕННО!
+              if (payload['status'] == 'leaving') {
+                if (!explicitlyLeftUsers.contains(uid)) {
+                  explicitlyLeftUsers.add(uid);
+                  pendingLeaveTimers[uid]?.cancel();
+                  pendingLeaveTimers.remove(uid);
+                  knownRoomUsers.remove(uid);
+
+                  final isAdmin = payload['role'] == 'owner';
+                  final statusText = isAdmin ? ' (админ)' : '';
+
+                  if (nick != null) {
+                    setState(() {
+                      roomEvents.add(
+                        ChatMessage(
+                          '',
+                          '$nick$statusText вышел',
+                          moRed,
+                          isSystem: true,
+                          createdAt: DateTime.now(),
+                        ),
+                      );
+                    });
+                  }
+                }
+                return;
+              }
+
+              onlineUsers[uid] = Map<String, dynamic>.from(payload);
+            }
+
             if (rawState is List) {
               for (final item in rawState) {
                 for (final presence in item.presences) {
-                  final payload = presence.payload;
-                  final uid = payload['user_id']?.toString();
-                  if (uid != null && payload['status'] != 'leaving') {
-                    onlineUsers[uid] = Map<String, dynamic>.from(payload);
-                  }
+                  handlePresencePayload(
+                    Map<String, dynamic>.from(presence.payload),
+                  );
                 }
               }
             } else if (rawState is Map) {
               rawState.forEach((_, presencesList) {
                 if (presencesList is List) {
                   for (final presence in presencesList) {
-                    final payload = presence.payload;
-                    final uid = payload['user_id']?.toString();
-                    if (uid != null && payload['status'] != 'leaving') {
-                      onlineUsers[uid] = Map<String, dynamic>.from(payload);
-                    }
+                    handlePresencePayload(
+                      Map<String, dynamic>.from(presence.payload),
+                    );
                   }
                 }
               });
@@ -1277,6 +1309,7 @@ class _ChatPageState extends State<ChatPage> {
             debugPrint('PRESENCE SYNC ERROR: $e');
           }
         })
+
         .onPresenceJoin((payload) {
           if (!mounted) return;
           for (final presence in payload.newPresences) {
