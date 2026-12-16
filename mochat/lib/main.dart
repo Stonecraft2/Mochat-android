@@ -1255,6 +1255,13 @@ class _ChatPageState extends State<ChatPage> {
                 }
               }
             }
+
+            // При самом первом открытии чата запоминаем тех, кто уже был в комнате
+            if (!initialSyncDone) {
+              announcedOnlineUsers.addAll(onlineUsers.keys);
+              initialSyncDone = true;
+            }
+
             refreshRoomUsers(onlineUsers);
           })
           .onPresenceJoin((payload) {
@@ -1263,30 +1270,32 @@ class _ChatPageState extends State<ChatPage> {
               final data = presence.payload;
               final userId = data['user_id']?.toString();
               final nick = data['nick']?.toString();
+              final isAdmin = data['role'] == 'owner';
+              final statusText = isAdmin ? ' (админ)' : '';
 
               if (userId == null || nick == null || userId == currentUserId) {
                 continue;
               }
 
-              // Если пользователь только что свернул и вернулся — отменяем выход
+              knownRoomUsers[userId] = Map<String, dynamic>.from(data);
+              updateUsersNotifier();
+
+              // Если пользователь просто свернул и вернулся за 8 сек — отменяем выход
               if (pendingLeaveTimers.containsKey(userId)) {
                 pendingLeaveTimers[userId]?.cancel();
                 pendingLeaveTimers.remove(userId);
-                knownRoomUsers[userId] = Map<String, dynamic>.from(data);
-                updateUsersNotifier();
                 continue;
               }
 
-              // Если его ещё не было в списке — добавляем и пишем в чат
-              if (!knownRoomUsers.containsKey(userId)) {
-                knownRoomUsers[userId] = Map<String, dynamic>.from(data);
-                updateUsersNotifier();
+              // Пишем "зашёл", если его ещё не объявляли как онлайн
+              if (!announcedOnlineUsers.contains(userId)) {
+                announcedOnlineUsers.add(userId);
 
                 setState(() {
                   roomEvents.add(
                     ChatMessage(
                       '',
-                      '$nick зашёл',
+                      '$nick$statusText зашёл',
                       moGreen,
                       isSystem: true,
                       createdAt: DateTime.now(),
@@ -1302,33 +1311,32 @@ class _ChatPageState extends State<ChatPage> {
               final data = presence.payload;
               final userId = data['user_id']?.toString();
               final nick = data['nick']?.toString();
+              final isAdmin = data['role'] == 'owner';
+              final statusText = isAdmin ? ' (админ)' : '';
 
               if (userId == null || nick == null || userId == currentUserId) {
                 continue;
               }
 
-              // Ждём 8 секунд: если не вернулся — удаляем из списка и пишем в чат
               pendingLeaveTimers[userId]?.cancel();
               pendingLeaveTimers[userId] = Timer(const Duration(seconds: 8), () {
                 if (!mounted) return;
                 pendingLeaveTimers.remove(userId);
+                announcedOnlineUsers.remove(userId);
+                knownRoomUsers.remove(userId);
+                updateUsersNotifier();
 
-                if (knownRoomUsers.containsKey(userId)) {
-                  knownRoomUsers.remove(userId);
-                  updateUsersNotifier();
-
-                  setState(() {
-                    roomEvents.add(
-                      ChatMessage(
-                        '',
-                        '$nick вышел',
-                        moRed,
-                        isSystem: true,
-                        createdAt: DateTime.now(),
-                      ),
-                    );
-                  });
-                }
+                setState(() {
+                  roomEvents.add(
+                    ChatMessage(
+                      '',
+                      '$nick$statusText вышел',
+                      moRed,
+                      isSystem: true,
+                      createdAt: DateTime.now(),
+                    ),
+                  );
+                });
               });
             }
           })
@@ -1336,10 +1344,12 @@ class _ChatPageState extends State<ChatPage> {
             if (status == RealtimeSubscribeStatus.subscribed) {
               final user = supabase.auth.currentUser;
               if (user == null) return;
+              final role = await AuthService.getUserRole();
               await presenceChannel?.track({
                 'user_id': user.id,
                 'nick': widget.nick,
                 'room_id': widget.roomId,
+                'role': role ?? 'member',
               });
             }
           });
@@ -1350,12 +1360,9 @@ class _ChatPageState extends State<ChatPage> {
 
   void refreshRoomUsers(Map<String, Map<String, dynamic>> onlineUsers) {
     onlineUsers.forEach((userId, user) {
-      pendingLeaveTimers[userId]?.cancel();
-      pendingLeaveTimers.remove(userId);
       knownRoomUsers[userId] = user;
     });
 
-    // Удаляем из списка тех, кого уже нет в онлайне и по кому не запущен таймер ожидания
     knownRoomUsers.removeWhere(
       (userId, _) =>
           !onlineUsers.containsKey(userId) &&
@@ -1365,6 +1372,8 @@ class _ChatPageState extends State<ChatPage> {
     updateUsersNotifier();
   }
 
+              
+              
   void updateUsersNotifier() {
     roomUsersNotifier.value = knownRoomUsers.values
         .map((user) => Map<String, dynamic>.from(user))
