@@ -1407,12 +1407,7 @@ class _ChatPageState extends State<ChatPage> {
           }
         });
   }
-
-    } catch (e) {
-      debugPrint('PRESENCE INIT ERROR: $e');
-    }
-  }
-
+  
   void refreshRoomUsers(Map<String, Map<String, dynamic>> onlineUsers) {
     onlineUsers.forEach((userId, user) {
       knownRoomUsers[userId] = user;
