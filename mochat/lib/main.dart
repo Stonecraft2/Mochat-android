@@ -1240,8 +1240,12 @@ class _ChatPageState extends State<ChatPage> {
 
     void joinRoomPresence() {
     final currentUserId = supabase.auth.currentUser?.id;
-    presenceChannel = supabase.channel('room_presence_${widget.roomId}');
-
+    presenceChannel = supabase.channel(
+  'room_presence_${widget.roomId}',
+  opts: const RealtimeChannelConfig(
+    ack: true,
+  ),
+);
     presenceChannel!
         .onPresenceSync((_) {
           if (!mounted || presenceChannel == null) return;
