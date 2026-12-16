@@ -1239,112 +1239,121 @@ class _ChatPageState extends State<ChatPage> {
   }
 
     void joinRoomPresence() {
-    try {
-      final currentUserId = supabase.auth.currentUser?.id;
-      presenceChannel = supabase.channel('room_presence_${widget.roomId}');
+    final currentUserId = supabase.auth.currentUser?.id;
+    presenceChannel = supabase.channel('room_presence_${widget.roomId}');
 
-      presenceChannel!
-          .onPresenceSync((_) {
-            if (!mounted || presenceChannel == null) return;
-            final state = presenceChannel!.presenceState();
+    presenceChannel!
+        .onPresenceSync((_) {
+          if (!mounted || presenceChannel == null) return;
+          try {
+            final dynamic rawState = presenceChannel!.presenceState();
             final onlineUsers = <String, Map<String, dynamic>>{};
 
-            for (final item in state) {
-              for (final presence in item.presences) {
-                final payload = presence.payload;
-                final uid = payload['user_id']?.toString();
-                if (uid != null) {
-                  onlineUsers[uid] = Map<String, dynamic>.from(payload);
+            if (rawState is List) {
+              for (final item in rawState) {
+                for (final presence in item.presences) {
+                  final payload = presence.payload;
+                  final uid = payload['user_id']?.toString();
+                  if (uid != null) {
+                    onlineUsers[uid] = Map<String, dynamic>.from(payload);
+                  }
                 }
               }
-            }
-
-            // При самом первом открытии чата запоминаем тех, кто уже был в комнате
-            if (!initialSyncDone) {
-              announcedOnlineUsers.addAll(onlineUsers.keys);
-              initialSyncDone = true;
+            } else if (rawState is Map) {
+              rawState.forEach((_, presencesList) {
+                if (presencesList is List) {
+                  for (final presence in presencesList) {
+                    final payload = presence.payload;
+                    final uid = payload['user_id']?.toString();
+                    if (uid != null) {
+                      onlineUsers[uid] = Map<String, dynamic>.from(payload);
+                    }
+                  }
+                }
+              });
             }
 
             refreshRoomUsers(onlineUsers);
-          })
-          .onPresenceJoin((payload) {
-            if (!mounted) return;
-            for (final presence in payload.newPresences) {
-              final data = presence.payload;
-              final userId = data['user_id']?.toString();
-              final nick = data['nick']?.toString();
-              final isAdmin = data['role'] == 'owner';
-              final statusText = isAdmin ? ' (админ)' : '';
+          } catch (e) {
+            debugPrint('PRESENCE SYNC ERROR: $e');
+          }
+        })
+        .onPresenceJoin((payload) {
+          if (!mounted) return;
+          for (final presence in payload.newPresences) {
+            final data = presence.payload;
+            final userId = data['user_id']?.toString();
+            final nick = data['nick']?.toString();
+            final isAdmin = data['role'] == 'owner';
+            final statusText = isAdmin ? ' (админ)' : '';
 
-              if (userId == null || nick == null || userId == currentUserId) {
-                continue;
-              }
+            if (userId == null || nick == null || userId == currentUserId) {
+              continue;
+            }
 
+            // Если человек был в списке ожидания (свернул приложение) — просто отменяем выход
+            if (pendingLeaveTimers.containsKey(userId)) {
+              pendingLeaveTimers[userId]?.cancel();
+              pendingLeaveTimers.remove(userId);
+              knownRoomUsers[userId] = Map<String, dynamic>.from(data);
+              updateUsersNotifier();
+              continue;
+            }
+
+            // Если его не было в списке — добавляем и пишем "зашёл"
+            if (!knownRoomUsers.containsKey(userId)) {
               knownRoomUsers[userId] = Map<String, dynamic>.from(data);
               updateUsersNotifier();
 
-              // Если пользователь просто свернул и вернулся за 8 сек — отменяем выход
-              if (pendingLeaveTimers.containsKey(userId)) {
-                pendingLeaveTimers[userId]?.cancel();
-                pendingLeaveTimers.remove(userId);
-                continue;
-              }
-
-              // Пишем "зашёл", если его ещё не объявляли как онлайн
-              if (!announcedOnlineUsers.contains(userId)) {
-                announcedOnlineUsers.add(userId);
-
-                setState(() {
-                  roomEvents.add(
-                    ChatMessage(
-                      '',
-                      '$nick$statusText зашёл',
-                      moGreen,
-                      isSystem: true,
-                      createdAt: DateTime.now(),
-                    ),
-                  );
-                });
-              }
-            }
-          })
-          .onPresenceLeave((payload) {
-            if (!mounted) return;
-            for (final presence in payload.leftPresences) {
-              final data = presence.payload;
-              final userId = data['user_id']?.toString();
-              final nick = data['nick']?.toString();
-              final isAdmin = data['role'] == 'owner';
-              final statusText = isAdmin ? ' (админ)' : '';
-
-              if (userId == null || nick == null || userId == currentUserId) {
-                continue;
-              }
-
-              pendingLeaveTimers[userId]?.cancel();
-              pendingLeaveTimers[userId] = Timer(const Duration(minutes: 5), () {
-              
-                if (!mounted) return;
-                pendingLeaveTimers.remove(userId);
-                announcedOnlineUsers.remove(userId);
-                knownRoomUsers.remove(userId);
-                updateUsersNotifier();
-
-                setState(() {
-                  roomEvents.add(
-                    ChatMessage(
-                      '',
-                      '$nick$statusText вышел',
-                      moRed,
-                      isSystem: true,
-                      createdAt: DateTime.now(),
-                    ),
-                  );
-                });
+              setState(() {
+                roomEvents.add(
+                  ChatMessage(
+                    '',
+                    '$nick$statusText зашёл',
+                    moGreen,
+                    isSystem: true,
+                    createdAt: DateTime.now(),
+                  ),
+                );
               });
             }
-          })
-                        .onBroadcast(
+          }
+        })
+        .onPresenceLeave((payload) {
+          if (!mounted) return;
+          for (final presence in payload.leftPresences) {
+            final data = presence.payload;
+            final userId = data['user_id']?.toString();
+            final nick = data['nick']?.toString();
+            final isAdmin = data['role'] == 'owner';
+            final statusText = isAdmin ? ' (админ)' : '';
+
+            if (userId == null || nick == null || userId == currentUserId) {
+              continue;
+            }
+
+            pendingLeaveTimers[userId]?.cancel();
+            pendingLeaveTimers[userId] = Timer(const Duration(minutes: 5), () {
+              if (!mounted) return;
+              pendingLeaveTimers.remove(userId);
+              knownRoomUsers.remove(userId);
+              updateUsersNotifier();
+
+              setState(() {
+                roomEvents.add(
+                  ChatMessage(
+                    '',
+                    '$nick$statusText вышел',
+                    moRed,
+                    isSystem: true,
+                    createdAt: DateTime.now(),
+                  ),
+                );
+              });
+            });
+          }
+        })
+        .onBroadcast(
           event: 'explicit_leave',
           callback: (rawPayload) {
             if (!mounted) return;
@@ -1363,7 +1372,6 @@ class _ChatPageState extends State<ChatPage> {
 
             pendingLeaveTimers[userId]?.cancel();
             pendingLeaveTimers.remove(userId);
-            announcedOnlineUsers.remove(userId);
             knownRoomUsers.remove(userId);
             updateUsersNotifier();
 
@@ -1380,20 +1388,26 @@ class _ChatPageState extends State<ChatPage> {
             });
           },
         )
+        .subscribe((status, error) async {
+          if (status == RealtimeSubscribeStatus.subscribed) {
+            final user = supabase.auth.currentUser;
+            if (user == null) return;
 
-          .subscribe((status, error) async {
-            if (status == RealtimeSubscribeStatus.subscribed) {
-              final user = supabase.auth.currentUser;
-              if (user == null) return;
-              final role = await AuthService.getUserRole();
-              await presenceChannel?.track({
-                'user_id': user.id,
-                'nick': widget.nick,
-                'room_id': widget.roomId,
-                'role': role ?? 'member',
-              });
-            }
-          });
+            String userRole = 'member';
+            try {
+              userRole = (await AuthService.getUserRole()) ?? 'member';
+            } catch (_) {}
+
+            await presenceChannel?.track({
+              'user_id': user.id,
+              'nick': widget.nick,
+              'room_id': widget.roomId,
+              'role': userRole,
+            });
+          }
+        });
+  }
+
     } catch (e) {
       debugPrint('PRESENCE INIT ERROR: $e');
     }
