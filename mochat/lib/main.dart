@@ -1123,14 +1123,11 @@ class _ChatPageState extends State<ChatPage> {
     return items;
   }
 
-  final ValueNotifier<List<Map<String, dynamic>>> roomUsersNotifier =
+    final ValueNotifier<List<Map<String, dynamic>>> roomUsersNotifier =
       ValueNotifier([]);
   final Map<String, Map<String, dynamic>> knownRoomUsers = {};
-  final Map<String, DateTime> roomUsersLastSeen = {};
-
-  Timer? presenceCleanupTimer;
-  static const Duration presenceGracePeriod = Duration(minutes: 5);
-
+  final Map<String, Timer> pendingLeaveTimers = {};
+  
   bool isLoading = true;
   bool showWelcome = true;
 
@@ -1246,7 +1243,7 @@ class _ChatPageState extends State<ChatPage> {
         .subscribe();
   }
 
-  void joinRoomPresence() {
+    void joinRoomPresence() {
     try {
       final currentUserId = supabase.auth.currentUser?.id;
       presenceChannel = supabase.channel('room_presence_${widget.roomId}');
@@ -1279,17 +1276,32 @@ class _ChatPageState extends State<ChatPage> {
                 continue;
               }
 
-              setState(() {
-                roomEvents.add(
-                  ChatMessage(
-                    '',
-                    '$nick зашёл в комнату',
-                    moGreen,
-                    isSystem: true,
-                    createdAt: DateTime.now(),
-                  ),
-                );
-              });
+              // Если пользователь только что свернул и вернулся — отменяем выход
+              if (pendingLeaveTimers.containsKey(userId)) {
+                pendingLeaveTimers[userId]?.cancel();
+                pendingLeaveTimers.remove(userId);
+                knownRoomUsers[userId] = Map<String, dynamic>.from(data);
+                updateUsersNotifier();
+                continue;
+              }
+
+              // Если его ещё не было в списке — добавляем и пишем в чат
+              if (!knownRoomUsers.containsKey(userId)) {
+                knownRoomUsers[userId] = Map<String, dynamic>.from(data);
+                updateUsersNotifier();
+
+                setState(() {
+                  roomEvents.add(
+                    ChatMessage(
+                      '',
+                      '$nick зашёл',
+                      moGreen,
+                      isSystem: true,
+                      createdAt: DateTime.now(),
+                    ),
+                  );
+                });
+              }
             }
           })
           .onPresenceLeave((payload) {
@@ -1303,16 +1315,28 @@ class _ChatPageState extends State<ChatPage> {
                 continue;
               }
 
-              setState(() {
-                roomEvents.add(
-                  ChatMessage(
-                    '',
-                    '$nick вышел из комнаты',
-                    moRed,
-                    isSystem: true,
-                    createdAt: DateTime.now(),
-                  ),
-                );
+              // Ждём 8 секунд: если не вернулся — удаляем из списка и пишем в чат
+              pendingLeaveTimers[userId]?.cancel();
+              pendingLeaveTimers[userId] = Timer(const Duration(seconds: 8), () {
+                if (!mounted) return;
+                pendingLeaveTimers.remove(userId);
+
+                if (knownRoomUsers.containsKey(userId)) {
+                  knownRoomUsers.remove(userId);
+                  updateUsersNotifier();
+
+                  setState(() {
+                    roomEvents.add(
+                      ChatMessage(
+                        '',
+                        '$nick вышел',
+                        moRed,
+                        isSystem: true,
+                        createdAt: DateTime.now(),
+                      ),
+                    );
+                  });
+                }
               });
             }
           })
@@ -1331,46 +1355,36 @@ class _ChatPageState extends State<ChatPage> {
       debugPrint('PRESENCE INIT ERROR: $e');
     }
   }
-  void refreshRoomUsers(Map<String, Map<String, dynamic>> onlineUsers) {
-    final now = DateTime.now();
 
+  void refreshRoomUsers(Map<String, Map<String, dynamic>> onlineUsers) {
     onlineUsers.forEach((userId, user) {
+      pendingLeaveTimers[userId]?.cancel();
+      pendingLeaveTimers.remove(userId);
       knownRoomUsers[userId] = user;
-      roomUsersLastSeen[userId] = now;
     });
 
-    removeExpiredRoomUsers();
+    // Удаляем из списка тех, кого уже нет в онлайне и по кому не запущен таймер ожидания
+    knownRoomUsers.removeWhere(
+      (userId, _) =>
+          !onlineUsers.containsKey(userId) &&
+          !pendingLeaveTimers.containsKey(userId),
+    );
 
+    updateUsersNotifier();
+  }
+
+  void updateUsersNotifier() {
     roomUsersNotifier.value = knownRoomUsers.values
         .map((user) => Map<String, dynamic>.from(user))
         .toList();
   }
 
-  void removeExpiredRoomUsers() {
-    final now = DateTime.now();
-
-    final expiredIds = roomUsersLastSeen.entries
-        .where(
-          (entry) => now.difference(entry.value) >= presenceGracePeriod,
-        )
-        .map((entry) => entry.key)
-        .toList();
-
-    for (final userId in expiredIds) {
-      roomUsersLastSeen.remove(userId);
-      knownRoomUsers.remove(userId);
-    }
-
-    if (expiredIds.isNotEmpty) {
-      roomUsersNotifier.value = knownRoomUsers.values
-          .map((user) => Map<String, dynamic>.from(user))
-          .toList();
-    }
-  }
-
   @override
   void dispose() {
-    presenceCleanupTimer?.cancel();
+    for (final timer in pendingLeaveTimers.values) {
+      timer.cancel();
+    }
+    pendingLeaveTimers.clear();
 
     if (messagesChannel != null) {
       supabase.removeChannel(messagesChannel!);
@@ -1386,6 +1400,7 @@ class _ChatPageState extends State<ChatPage> {
     scrollController.dispose();
     super.dispose();
   }
+
 
   Future<void> send() async {
     final value = controller.text.trim();
