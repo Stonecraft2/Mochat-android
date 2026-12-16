@@ -1145,7 +1145,8 @@ class _ChatPageState extends State<ChatPage> {
     loadMessages();
     subscribeToMessages();
     joinRoomPresence();
-
+  }
+  
     presenceCleanupTimer = Timer.periodic(
       const Duration(seconds: 10),
       (_) {
