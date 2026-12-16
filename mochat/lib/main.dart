@@ -1127,6 +1127,9 @@ class _ChatPageState extends State<ChatPage> {
       ValueNotifier([]);
   final Map<String, Map<String, dynamic>> knownRoomUsers = {};
   final Map<String, Timer> pendingLeaveTimers = {};
+  final Set<String> announcedOnlineUsers = {}; // <--- ДОБАВИТЬ ЭТУ СТРОКУ
+  bool initialSyncDone = false;                // <--- ДОБАВИТЬ ЭТУ СТРОКУ
+  
   
   bool isLoading = true;
   bool showWelcome = true;
