@@ -1322,7 +1322,8 @@ class _ChatPageState extends State<ChatPage> {
               }
 
               pendingLeaveTimers[userId]?.cancel();
-              pendingLeaveTimers[userId] = Timer(const Duration(minutes: 5)
+              pendingLeaveTimers[userId] = Timer(const Duration(minutes: 5), () {
+              
                 if (!mounted) return;
                 pendingLeaveTimers.remove(userId);
                 announcedOnlineUsers.remove(userId);
@@ -1416,6 +1417,25 @@ class _ChatPageState extends State<ChatPage> {
         .map((user) => Map<String, dynamic>.from(user))
         .toList();
   }
+    Future<void> leaveRoomExplicitly() async {
+    final user = supabase.auth.currentUser;
+    if (user == null || presenceChannel == null) return;
+
+    String userRole = 'member';
+    try {
+      userRole = (await AuthService.getUserRole()) ?? 'member';
+    } catch (_) {}
+
+    await presenceChannel!.sendBroadcastMessage(
+      event: 'explicit_leave',
+      payload: {
+        'user_id': user.id,
+        'nick': widget.nick,
+        'role': userRole,
+      },
+    );
+    }
+  
 
   @override
   void dispose() {
