@@ -1303,10 +1303,10 @@ class _ChatPageState extends State<ChatPage> {
             if (userId == null || userId == currentUserId) return;
 
             final profile = await supabase
-                .from('profiles')
-                .select('username, role')
-                .eq('id', userId)
-                .maybeSingle();
+             .from('profiles')
+             .select('username')
+             .eq('id', userId)
+             .maybeSingle();
 
             if (!mounted) return;
             final nick = profile?['username']?.toString() ?? 'Пользователь';
