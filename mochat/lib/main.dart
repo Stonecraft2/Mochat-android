@@ -1089,12 +1089,14 @@ class ChatPage extends StatefulWidget {
   final String nick;
   final String room;
   final String roomId;
+  final String? initialMessage;
 
   const ChatPage({
     super.key,
     required this.nick,
     required this.room,
     required this.roomId,
+    this.initialMessage,
   });
 
   @override
@@ -1135,6 +1137,9 @@ class _ChatPageState extends State<ChatPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialMessage != null) {
+  controller.text = widget.initialMessage!;
+    }
 
     Future.delayed(const Duration(seconds: 30), () {
       if (!mounted) return;
