@@ -1578,16 +1578,23 @@ showDialog(
   context: context,
   barrierDismissible: true,
   builder: (_) => PeoplePage(
-    peopleNotifier: roomUsersNotifier,
-    onReply: (personNick) {
-      controller.text = '@$personNick ';
-      controller.selection = TextSelection.collapsed(
-        offset: controller.text.length,
-      );
-    },
-  ),
-);
-},                     
+  peopleNotifier: roomUsersNotifier,
+  onReply: (personNick) {
+    controller.text = '@$personNick ';
+    controller.selection = TextSelection.collapsed(
+      offset: controller.text.length,
+    );
+  },
+  onPrivateMessage: (personId, personNick) {
+    debugPrint('PRIVATE CHAT TARGET: $personId / $personNick');
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Выбран пользователь: $personNick'),
+      ),
+    );
+  },
+),                     
                       icon: const Icon(Icons.people, color: Colors.white),
                       label: const Text(
                         'Люди',
@@ -1720,18 +1727,21 @@ void showChatMenu(
   );
 }
 
-
 class PeoplePage extends StatelessWidget {
   final ValueNotifier<List<Map<String, dynamic>>> peopleNotifier;
   final ValueChanged<String> onReply;
-
-  const PeoplePage({
+  final void Function(String userId, String nick) onPrivateMessage;
+    const PeoplePage({
     super.key,
     required this.peopleNotifier,
     required this.onReply,
+    required this.onPrivateMessage,
   });
-
-  void openUserActions(BuildContext context, String personNick) {
+    void openUserActions(
+    BuildContext context,
+    String personNick,
+    String personId,
+  ) {
     showDialog(
       context: context,
       builder: (menuContext) {
@@ -1778,11 +1788,10 @@ class PeoplePage extends StatelessWidget {
                   style: TextStyle(color: moBlueDark),
                 ),
                 onTap: () {
-                  Navigator.pop(menuContext);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Личный чат подключим следующим шагом',
+                Navigator.pop(menuContext);
+                Navigator.pop(context);
+                onPrivateMessage(personId, personNick);
+                       },
                       ),
                     ),
                   );
@@ -1916,7 +1925,19 @@ class PeoplePage extends StatelessWidget {
                             color: moBlueDark,
                           ),
                           onTap: () {
-                            openUserActions(context, personNick);
+  final personId = person['user_id']?.toString() ?? '';
+
+  if (personId.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Не удалось определить ID пользователя'),
+      ),
+    );
+    return;
+  }
+
+  openUserActions(context, personNick, personId);
+},
                           },
                         );
                       }).toList(),
