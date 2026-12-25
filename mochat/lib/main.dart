@@ -1766,8 +1766,12 @@ class _PrivateChatPageState extends State<PrivateChatPage> {
   }
 
   Future<void> loadPrivateMessages() async {
-    if (currentUserId.isEmpty) return;
-
+  if (currentUserId.isEmpty) {
+    if (mounted) {
+      setState(() => isLoading = false);
+    }
+    return;
+  }
     try {
       final sent = await supabase
           .from('private_messages')
