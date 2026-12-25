@@ -1585,17 +1585,16 @@ class _ChatPageState extends State<ChatPage> {
           );
         },
         onPrivateMessage: (personId, personNick) {
-          debugPrint('PRIVATE CHAT TARGET: $personId / $personNick');
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Выбран пользователь: $personNick'),
-            ),
-          );
-        },
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => PrivateChatPage(
+        otherUserId: personId,
+        otherNick: personNick,
       ),
-    );
-  },
+    ),
+  );
+},
   icon: const Icon(Icons.people, color: Colors.white),
   label: const Text(
     'Люди',
@@ -1730,6 +1729,400 @@ void showChatMenu(
 }
 
 class PeoplePage extends StatelessWidget {
+  
+class PrivateChatPage extends StatefulWidget {
+  final String otherUserId;
+  final String otherNick;
+
+  const PrivateChatPage({
+    super.key,
+    required this.otherUserId,
+    required this.otherNick,
+  });
+
+  @override
+  State<PrivateChatPage> createState() => _PrivateChatPageState();
+}
+
+class _PrivateChatPageState extends State<PrivateChatPage> {
+  final supabase = Supabase.instance.client;
+  final controller = TextEditingController();
+  final scrollController = ScrollController();
+
+  late final String currentUserId;
+
+  List<Map<String, dynamic>> privateMessages = [];
+  RealtimeChannel? privateChannel;
+
+  bool isLoading = true;
+  bool isSending = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    currentUserId = supabase.auth.currentUser?.id ?? '';
+
+    subscribeToPrivateMessages();
+    loadPrivateMessages();
+  }
+
+  Future<void> loadPrivateMessages() async {
+    if (currentUserId.isEmpty) return;
+
+    try {
+      final sent = await supabase
+          .from('private_messages')
+          .select('id, sender_id, receiver_id, content, created_at, read_at')
+          .eq('sender_id', currentUserId)
+          .eq('receiver_id', widget.otherUserId);
+
+      final received = await supabase
+          .from('private_messages')
+          .select('id, sender_id, receiver_id, content, created_at, read_at')
+          .eq('sender_id', widget.otherUserId)
+          .eq('receiver_id', currentUserId);
+
+      final combined = <Map<String, dynamic>>[
+        ...sent.map((row) => Map<String, dynamic>.from(row)),
+        ...received.map((row) => Map<String, dynamic>.from(row)),
+      ];
+
+      combined.sort(
+        (a, b) => DateTime.parse(a['created_at'].toString())
+            .compareTo(DateTime.parse(b['created_at'].toString())),
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        privateMessages = combined;
+        isLoading = false;
+      });
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (scrollController.hasClients) {
+          scrollController.jumpTo(
+            scrollController.position.maxScrollExtent,
+          );
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => isLoading = false);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Ошибка загрузки: $e')),
+      );
+    }
+  }
+
+  void subscribeToPrivateMessages() {
+    if (currentUserId.isEmpty) return;
+
+    privateChannel = supabase
+        .channel('private_chat_${currentUserId}_${widget.otherUserId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'private_messages',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'sender_id',
+            value: currentUserId,
+          ),
+          callback: (payload) {
+            if (mounted) loadPrivateMessages();
+          },
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'private_messages',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'receiver_id',
+            value: currentUserId,
+          ),
+          callback: (payload) {
+            if (mounted) loadPrivateMessages();
+          },
+        )
+        .subscribe();
+  }
+
+  Future<void> sendPrivateMessage() async {
+    final value = controller.text.trim();
+
+    if (value.isEmpty || isSending || currentUserId.isEmpty) return;
+
+    setState(() => isSending = true);
+
+    try {
+      await supabase.from('private_messages').insert({
+        'sender_id': currentUserId,
+        'receiver_id': widget.otherUserId,
+        'content': value,
+      });
+
+      controller.clear();
+      await loadPrivateMessages();
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Не удалось отправить: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => isSending = false);
+    }
+  }
+
+  Widget buildMessage(Map<String, dynamic> message) {
+    final isMine = message['sender_id'] == currentUserId;
+
+    final time = DateTime.parse(
+      message['created_at'].toString(),
+    ).toLocal();
+
+    final timeText =
+        '${time.hour.toString().padLeft(2, '0')}:'
+        '${time.minute.toString().padLeft(2, '0')}';
+
+    return Align(
+      alignment: isMine
+          ? Alignment.centerRight
+          : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.78,
+        ),
+        margin: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 5,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 10,
+        ),
+        decoration: BoxDecoration(
+          color: isMine ? const Color(0xFF258DBD) : Colors.white,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(17),
+            topRight: const Radius.circular(17),
+            bottomLeft: Radius.circular(isMine ? 17 : 4),
+            bottomRight: Radius.circular(isMine ? 4 : 17),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.blueGrey.withValues(alpha: 0.10),
+              blurRadius: 5,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              message['content']?.toString() ?? '',
+              style: TextStyle(
+                color: isMine
+                    ? Colors.white
+                    : const Color(0xFF263D4C),
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  timeText,
+                  style: TextStyle(
+                    color: isMine
+                        ? Colors.white70
+                        : Colors.blueGrey,
+                    fontSize: 11,
+                  ),
+                ),
+                if (isMine) ...[
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.done_all,
+                    size: 14,
+                    color: Colors.white70,
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    scrollController.dispose();
+
+    if (privateChannel != null) {
+      unawaited(supabase.removeChannel(privateChannel!));
+    }
+
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFEAF5FC),
+      body: SnowBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Container(
+                height: 66,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                color: const Color(0xFF258DBD),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(
+                        Icons.arrow_back,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const CircleAvatar(
+                      radius: 21,
+                      backgroundColor: Color(0xFFD8EFFB),
+                      child: Icon(
+                        Icons.person,
+                        color: Color(0xFF247FA9),
+                        size: 25,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.otherNick,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const Text(
+                            'Личные сообщения',
+                            style: TextStyle(
+                              color: Color(0xFFD9F1FF),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.more_vert,
+                      color: Colors.white,
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: isLoading
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: Color(0xFF258DBD),
+                        ),
+                      )
+                    : privateMessages.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'Начните общение!',
+                              style: TextStyle(
+                                color: Color(0xFF64859A),
+                                fontSize: 16,
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            controller: scrollController,
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 12,
+                            ),
+                            itemCount: privateMessages.length,
+                            itemBuilder: (context, index) {
+                              return buildMessage(
+                                privateMessages[index],
+                              );
+                            },
+                          ),
+              ),
+              Container(
+                color: Colors.white.withValues(alpha: 0.97),
+                padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF5F8),
+                          borderRadius: BorderRadius.circular(25),
+                        ),
+                        child: TextField(
+                          controller: controller,
+                          minLines: 1,
+                          maxLines: 4,
+                          decoration: const InputDecoration(
+                            hintText: 'Личное сообщение...',
+                            hintStyle: TextStyle(
+                              color: Color(0xFF8295A1),
+                            ),
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 17,
+                              vertical: 12,
+                            ),
+                          ),
+                          onSubmitted: (_) => sendPrivateMessage(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Material(
+                      color: const Color(0xFF247FA9),
+                      shape: const CircleBorder(),
+                      child: IconButton(
+                        onPressed: isSending
+                            ? null
+                            : sendPrivateMessage,
+                        icon: const Icon(
+                          Icons.send,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
   final ValueNotifier<List<Map<String, dynamic>>> peopleNotifier;
   final ValueChanged<String> onReply;
   final void Function(String userId, String nick) onPrivateMessage;
