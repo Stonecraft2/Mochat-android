@@ -1731,6 +1731,91 @@ class PeoplePage extends StatelessWidget {
     required this.onReply,
   });
 
+  void openUserActions(BuildContext context, String personNick) {
+    showDialog(
+      context: context,
+      builder: (menuContext) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFFF4FAFE),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(
+            personNick,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: moBlueDark,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 8,
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.reply, color: moBlueDark),
+                title: const Text(
+                  'Ответить',
+                  style: TextStyle(color: moBlueDark),
+                ),
+                onTap: () {
+                  Navigator.pop(menuContext);
+                  Navigator.pop(context);
+                  onReply(personNick);
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(
+                  Icons.mail_outline,
+                  color: moBlueDark,
+                ),
+                title: const Text(
+                  'Личное сообщение',
+                  style: TextStyle(color: moBlueDark),
+                ),
+                onTap: () {
+                  Navigator.pop(menuContext);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Личный чат подключим следующим шагом',
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(
+                  Icons.person_outline,
+                  color: moBlueDark,
+                ),
+                title: const Text(
+                  'Анкета',
+                  style: TextStyle(color: moBlueDark),
+                ),
+                onTap: () {
+                  Navigator.pop(menuContext);
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ProfilePage(),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
@@ -1826,54 +1911,13 @@ class PeoplePage extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          subtitle: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                tooltip: 'Ответить в общий чат',
-                                icon: const Icon(
-                                  Icons.reply,
-                                  color: moBlueDark,
-                                ),
-                                onPressed: () {
-                                  Navigator.pop(context);
-                                  onReply(personNick);
-                                },
-                              ),
-                              IconButton(
-                                tooltip: 'Личное сообщение',
-                                icon: const Icon(
-                                  Icons.mail_outline,
-                                  color: moBlueDark,
-                                ),
-                                onPressed: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Личные сообщения подключим следующим шагом',
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                              IconButton(
-                                tooltip: 'Анкета',
-                                icon: const Icon(
-                                  Icons.person_outline,
-                                  color: moBlueDark,
-                                ),
-                                onPressed: () {
-                                  Navigator.pop(context);
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => const ProfilePage(),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ],
+                          trailing: const Icon(
+                            Icons.chevron_right,
+                            color: moBlueDark,
                           ),
+                          onTap: () {
+                            openUserActions(context, personNick);
+                          },
                         );
                       }).toList(),
                     ),
@@ -1886,7 +1930,6 @@ class PeoplePage extends StatelessWidget {
     );
   }
 }
-
 
 
 class PortalPage extends StatelessWidget {
