@@ -1901,40 +1901,39 @@ class PeoplePage extends StatelessWidget {
                         final personNick =
                             person['nick']?.toString() ?? 'Без имени';
 
-                        return ListTile(
-                          leading: const CircleAvatar(
-                            backgroundColor: moBlue,
-                            child: Icon(
-                              Icons.person,
-                              color: Colors.white,
-                            ),
-                          ),
-                          title: Text(
-                            personNick,
-                            style: const TextStyle(
-                              color: moBlueDark,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          trailing: const Icon(
-                            Icons.chevron_right,
-                            color: moBlueDark,
-                          ),
-                          onTap: () {
-  final personId = person['user_id']?.toString() ?? '';
+                            return ListTile(
+  leading: const CircleAvatar(
+    backgroundColor: moBlue,
+    child: Icon(
+      Icons.person,
+      color: Colors.white,
+    ),
+  ),
+  title: Text(
+    personNick,
+    style: const TextStyle(
+      color: moBlueDark,
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+    ),
+  ),
+  trailing: const Icon(
+    Icons.chevron_right,
+    color: moBlueDark,
+  ),
+  onTap: () {
+    final personId = person['user_id']?.toString() ?? '';
 
-  if (personId.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Не удалось определить ID пользователя'),
-      ),
-    );
-    return;
-  }
+    if (personId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Не удалось определить ID пользователя'),
+        ),
+      );
+      return;
+    }
 
-  openUserActions(context, personNick, personId);
-},
+    openUserActions(context, personNick, personId);
                           },
                         );
                       }).toList(),
