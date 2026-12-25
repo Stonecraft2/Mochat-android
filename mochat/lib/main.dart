@@ -1571,7 +1571,8 @@ class _ChatPageState extends State<ChatPage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    TextButton.icon(
+                    
+TextButton.icon(
   onPressed: () {
     showDialog(
       context: context,
@@ -1585,23 +1586,26 @@ class _ChatPageState extends State<ChatPage> {
           );
         },
         onPrivateMessage: (personId, personNick) {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => PrivateChatPage(
-        otherUserId: personId,
-        otherNick: personNick,
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => PrivateChatPage(
+                otherUserId: personId,
+                otherNick: personNick,
+              ),
+            ),
+          );
+        },
       ),
-    ),
-  );
-},
+    );
+  },
   icon: const Icon(Icons.people, color: Colors.white),
   label: const Text(
     'Люди',
     style: TextStyle(color: Colors.white),
   ),
 ),
-                      
+
                                         TextButton.icon(
                       onPressed: () => showChatMenu(
                         context,
