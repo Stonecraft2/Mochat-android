@@ -1659,6 +1659,7 @@ void showEmojiPicker(BuildContext context, ValueChanged<String> onSelect) {
   );
 }
 
+
 void showChatMenu(
   BuildContext context,
   String nick, {
@@ -1674,6 +1675,19 @@ void showChatMenu(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            ListTile(
+              leading: const Icon(Icons.mail_outline),
+              title: const Text('Личные сообщения'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PrivateMessagesListPage(),
+                  ),
+                );
+              },
+            ),
             ListTile(
               leading: const Icon(Icons.meeting_room),
               title: const Text('Сменить комнату'),
@@ -1698,20 +1712,6 @@ void showChatMenu(
                 );
               },
             ),
-
-            ListTile(
-              leading: const Icon(Icons.store),
-              title: const Text('Чат-портал'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const PortalPage(),
-                  ),
-                );
-              },
-            ),
             ListTile(
               leading: const Icon(Icons.person),
               title: const Text('Моя анкета'),
@@ -1721,6 +1721,19 @@ void showChatMenu(
                   context,
                   MaterialPageRoute(
                     builder: (_) => const ProfilePage(),
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.store),
+              title: const Text('Чат-портал'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PortalPage(),
                   ),
                 );
               },
@@ -2377,6 +2390,226 @@ Future<void> sendPrivateMessage() async {
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+
+class PrivateMessagesListPage extends StatefulWidget {
+  const PrivateMessagesListPage({super.key});
+
+  @override
+  State<PrivateMessagesListPage> createState() =>
+      _PrivateMessagesListPageState();
+}
+
+class _PrivateMessagesListPageState
+    extends State<PrivateMessagesListPage> {
+  final supabase = Supabase.instance.client;
+
+  List<Map<String, dynamic>> conversations = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    loadConversations();
+  }
+
+  Future<void> loadConversations() async {
+    final currentUserId = supabase.auth.currentUser?.id ?? '';
+
+    if (currentUserId.isEmpty) {
+      if (mounted) setState(() => isLoading = false);
+      return;
+    }
+
+    try {
+      final rows = await supabase
+          .from('private_messages')
+          .select('sender_id, receiver_id, content, created_at')
+          .or('sender_id.eq.$currentUserId,receiver_id.eq.$currentUserId')
+          .order('created_at', ascending: false);
+
+      final latestByUser = <String, Map<String, dynamic>>{};
+
+      for (final row in rows) {
+        final senderId = row['sender_id'].toString();
+        final receiverId = row['receiver_id'].toString();
+
+        final otherUserId =
+            senderId == currentUserId ? receiverId : senderId;
+
+        if (otherUserId == currentUserId) continue;
+
+        latestByUser.putIfAbsent(otherUserId, () {
+          return {
+            'user_id': otherUserId,
+            'content': row['content']?.toString() ?? '',
+            'created_at': row['created_at'].toString(),
+          };
+        });
+      }
+
+      final userIds = latestByUser.keys.toList();
+      final names = <String, String>{};
+
+      if (userIds.isNotEmpty) {
+        final profiles = await supabase
+            .from('profiles')
+            .select('id, username')
+            .inFilter('id', userIds);
+
+        for (final profile in profiles) {
+          names[profile['id'].toString()] =
+              profile['username']?.toString() ?? 'Пользователь';
+        }
+      }
+
+      final result = latestByUser.values.map((conversation) {
+        final userId = conversation['user_id'].toString();
+
+        return {
+          ...conversation,
+          'nick': names[userId] ?? 'Пользователь',
+        };
+      }).toList();
+
+      if (!mounted) return;
+
+      setState(() {
+        conversations = result;
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() => isLoading = false);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Ошибка загрузки переписок: $e'),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SnowBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              BlueHeader(
+                title: 'Личные сообщения',
+                onBack: () => Navigator.pop(context),
+              ),
+              Expanded(
+                child: isLoading
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: moBlueDark,
+                        ),
+                      )
+                    : conversations.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'У вас пока нет переписок',
+                              style: TextStyle(
+                                color: moBlueDark,
+                                fontSize: 16,
+                              ),
+                            ),
+                          )
+                        : RefreshIndicator(
+                            onRefresh: loadConversations,
+                            child: ListView.separated(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                              ),
+                              itemCount: conversations.length,
+                              separatorBuilder: (_, __) =>
+                                  const Divider(
+                                height: 1,
+                                indent: 72,
+                                color: Color(0xFFD4E5EF),
+                              ),
+                              itemBuilder: (context, index) {
+                                final conversation =
+                                    conversations[index];
+
+                                final userId =
+                                    conversation['user_id'].toString();
+
+                                final nick =
+                                    conversation['nick'].toString();
+
+                                return Container(
+                                  color: Colors.white.withValues(
+                                    alpha: 0.92,
+                                  ),
+                                  child: ListTile(
+                                    contentPadding:
+                                        const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 5,
+                                    ),
+                                    leading: const CircleAvatar(
+                                      radius: 25,
+                                      backgroundColor: moBlue,
+                                      child: Icon(
+                                        Icons.person,
+                                        color: Colors.white,
+                                        size: 27,
+                                      ),
+                                    ),
+                                    title: Text(
+                                      nick,
+                                      style: const TextStyle(
+                                        color: moBlueDark,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      conversation['content'].toString(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.blueGrey,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    trailing: const Icon(
+                                      Icons.chevron_right,
+                                      color: moBlueDark,
+                                    ),
+                                    onTap: () async {
+                                      await Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => PrivateChatPage(
+                                            otherUserId: userId,
+                                            otherNick: nick,
+                                          ),
+                                        ),
+                                      );
+
+                                      if (mounted) {
+                                        loadConversations();
+                                      }
+                                    },
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+              ),
+            ],
+          ),
         ),
       ),
     );
