@@ -1107,8 +1107,8 @@ class _ChatPageState extends State<ChatPage> {
   final supabase = Supabase.instance.client;
 
   RealtimeChannel? messagesChannel;
-  RealtimeChannel? membersChannel;
-  
+RealtimeChannel? presenceChannel;
+bool presenceInitialized = false;
 
   final controller = TextEditingController();
   final scrollController = ScrollController();
@@ -1148,12 +1148,10 @@ class _ChatPageState extends State<ChatPage> {
       });
     });
 
-        loadMessages();
-    subscribeToMessages();
-    loadRoomMembers();
-    subscribeToRoomMembers();
+      loadMessages();
+subscribeToMessages();
+startRoomPresence();
   }
-
 
   Future<void> loadMessages() async {
     try {
@@ -1242,6 +1240,69 @@ class _ChatPageState extends State<ChatPage> {
         )
         .subscribe();
   }
+    void startRoomPresence() {
+    final user = supabase.auth.currentUser;
+    if (user == null || presenceInitialized) return;
+
+    presenceInitialized = true;
+
+    presenceChannel = supabase.channel(
+  'room_presence_${widget.roomId}',
+  opts: RealtimeChannelConfig(
+    key: 'room_${widget.roomId}_${user.id}',
+  ),
+);
+    presenceChannel!
+        .onPresenceSync((payload) {
+          if (!mounted) return;
+          updatePresenceUsers();
+        })
+        .onPresenceJoin((payload) {
+          if (!mounted) return;
+          updatePresenceUsers();
+        })
+        .onPresenceLeave((payload) {
+          if (!mounted) return;
+          updatePresenceUsers();
+        })
+        .subscribe((status, error) async {
+          if (status == RealtimeSubscribeStatus.subscribed) {
+            await presenceChannel!.track({
+              'user_id': user.id,
+              'nick': widget.nick,
+              'role': await AuthService.getUserRole() ?? 'member',
+            });
+          }
+        });
+  }
+
+  void updatePresenceUsers() {
+    final channel = presenceChannel;
+    if (channel == null || !mounted) return;
+
+    final state = channel.presenceState();
+    knownRoomUsers.clear();
+
+    for (final entry in state) {
+      for (final presence in entry.presences) {
+        final data = presence.payload;
+        final userId = data['user_id']?.toString();
+
+        if (userId == null ||
+            userId == supabase.auth.currentUser?.id) {
+          continue;
+        }
+
+        knownRoomUsers[userId] = {
+          'user_id': userId,
+          'nick': data['nick']?.toString() ?? 'Пользователь',
+          'role': data['role']?.toString() ?? 'member',
+        };
+      }
+    }
+
+    updateUsersNotifier();
+  }
 
      Future<void> loadRoomMembers() async {
     final currentUserId = supabase.auth.currentUser?.id;
@@ -1287,102 +1348,6 @@ class _ChatPageState extends State<ChatPage> {
     }
   }
 
-  void subscribeToRoomMembers() {
-    final currentUserId = supabase.auth.currentUser?.id;
-
-    membersChannel = supabase
-        .channel('public:room_members:${widget.roomId}')
-        .onPostgresChanges(
-          event: PostgresChangeEvent.insert,
-          schema: 'public',
-          table: 'room_members',
-          filter: PostgresChangeFilter(
-            type: PostgresChangeFilterType.eq,
-            column: 'room_id',
-            value: widget.roomId,
-          ),
-          callback: (payload) async {
-            if (!mounted) return;
-            final newRow = payload.newRecord;
-            final userId = newRow['user_id']?.toString();
-            if (userId == null || userId == currentUserId) return;
-
-            final profile = await supabase
-             .from('profiles')
-             .select('username')
-             .eq('id', userId)
-             .maybeSingle();
-
-            if (!mounted) return;
-            final nick = profile?['username']?.toString() ?? 'Пользователь';
-            final role = profile?['role']?.toString() ??
-                newRow['role']?.toString() ??
-                'member';
-            final statusText = role == 'owner' ? ' (админ)' : '';
-
-            if (!knownRoomUsers.containsKey(userId)) {
-              knownRoomUsers[userId] = {
-                'user_id': userId,
-                'nick': nick,
-                'role': role,
-              };
-              updateUsersNotifier();
-
-              setState(() {
-                roomEvents.add(
-                  ChatMessage(
-                    '',
-                    '$nick$statusText зашёл',
-                    moGreen,
-                    isSystem: true,
-                    createdAt: DateTime.now(),
-                  ),
-                );
-              });
-            }
-          },
-        )
-        .onPostgresChanges(
-          event: PostgresChangeEvent.delete,
-          schema: 'public',
-          table: 'room_members',
-          callback: (payload) {
-            if (!mounted) return;
-            final oldRow = payload.oldRecord;
-            final userId = oldRow['user_id']?.toString();
-            final roomId = oldRow['room_id']?.toString();
-
-            if (userId == null ||
-                userId == currentUserId ||
-                roomId != widget.roomId) {
-              return;
-            }
-
-            final removedUser = knownRoomUsers.remove(userId);
-            updateUsersNotifier();
-
-            if (removedUser != null) {
-              final nick = removedUser['nick']?.toString() ?? 'Пользователь';
-              final isAdmin = removedUser['role'] == 'owner';
-              final statusText = isAdmin ? ' (админ)' : '';
-
-              setState(() {
-                roomEvents.add(
-                  ChatMessage(
-                    '',
-                    '$nick$statusText вышел',
-                    moRed,
-                    isSystem: true,
-                    createdAt: DateTime.now(),
-                  ),
-                );
-              });
-            }
-          },
-        )
-        .subscribe();
-  }
-
   void updateUsersNotifier() {
     roomUsersNotifier.value = knownRoomUsers.values
         .map((user) => Map<String, dynamic>.from(user))
@@ -1390,35 +1355,34 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> leaveRoomExplicitly() async {
-    final user = supabase.auth.currentUser;
-    if (user == null) return;
+  final channel = presenceChannel;
+  if (channel == null) return;
 
-    try {
-      await supabase
-          .from('room_members')
-          .delete()
-          .eq('room_id', widget.roomId)
-          .eq('user_id', user.id);
-    } catch (e) {
-      debugPrint('LEAVE ROOM DELETE ERROR: $e');
-    }
+  try {
+    await channel.untrack();
+    await supabase.removeChannel(channel);
+  } catch (e) {
+    debugPrint('LEAVE PRESENCE ERROR: $e');
   }
-
+    presenceChannel = null;
+  presenceInitialized = false;
+}
+  
   @override
-  void dispose() {
-    if (messagesChannel != null) {
-      supabase.removeChannel(messagesChannel!);
-    }
-    if (membersChannel != null) {
-      supabase.removeChannel(membersChannel!);
-    }
-
-    roomUsersNotifier.dispose();
-    controller.dispose();
-    scrollController.dispose();
-    super.dispose();
+void dispose() {
+  if (messagesChannel != null) {
+    supabase.removeChannel(messagesChannel!);
   }
-   
+
+  if (presenceChannel != null) {
+    supabase.removeChannel(presenceChannel!);
+  }
+
+  roomUsersNotifier.dispose();
+  controller.dispose();
+  scrollController.dispose();
+  super.dispose();
+}
 
   Future<void> send() async {
     final value = controller.text.trim();
