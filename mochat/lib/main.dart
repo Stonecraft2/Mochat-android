@@ -1857,32 +1857,68 @@ class _PrivateChatPageState extends State<PrivateChatPage> {
         .subscribe();
   }
 
-  Future<void> sendPrivateMessage() async {
-    final value = controller.text.trim();
 
-    if (value.isEmpty || isSending || currentUserId.isEmpty) return;
+Future<void> sendPrivateMessage() async {
+  final value = controller.text.trim();
 
-    setState(() => isSending = true);
+  if (value.isEmpty || isSending || currentUserId.isEmpty) return;
 
-    try {
-      await supabase.from('private_messages').insert({
-        'sender_id': currentUserId,
-        'receiver_id': widget.otherUserId,
-        'content': value,
-      });
+  setState(() => isSending = true);
 
-      controller.clear();
-      await loadPrivateMessages();
-    } catch (e) {
-      if (!mounted) return;
+  try {
+    final inserted = await supabase
+        .from('private_messages')
+        .insert({
+          'sender_id': currentUserId,
+          'receiver_id': widget.otherUserId,
+          'content': value,
+        })
+        .select('id, sender_id, receiver_id, content, created_at, read_at')
+        .single();
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Не удалось отправить: $e')),
+    if (!mounted) return;
+
+    final newMessage = Map<String, dynamic>.from(inserted);
+
+    controller.clear();
+
+    setState(() {
+      final alreadyExists = privateMessages.any(
+        (message) => message['id'] == newMessage['id'],
       );
-    } finally {
-      if (mounted) setState(() => isSending = false);
+
+      if (!alreadyExists) {
+        privateMessages.add(newMessage);
+
+        privateMessages.sort(
+          (a, b) => DateTime.parse(a['created_at'].toString())
+              .compareTo(DateTime.parse(b['created_at'].toString())),
+        );
+      }
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (scrollController.hasClients) {
+        scrollController.animateTo(
+          scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Не удалось отправить: $e')),
+    );
+  } finally {
+    if (mounted) {
+      setState(() => isSending = false);
     }
   }
+}
+
 
   Widget buildMessage(Map<String, dynamic> message) {
     final isMine = message['sender_id'] == currentUserId;
