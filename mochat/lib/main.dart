@@ -1728,8 +1728,6 @@ void showChatMenu(
   );
 }
 
-class PeoplePage extends StatelessWidget {
-  
 class PrivateChatPage extends StatefulWidget {
   final String otherUserId;
   final String otherNick;
@@ -2122,7 +2120,7 @@ class _PrivateChatPageState extends State<PrivateChatPage> {
     );
   }
 }
-
+  class PeoplePage extends StatelessWidget {
   final ValueNotifier<List<Map<String, dynamic>>> peopleNotifier;
   final ValueChanged<String> onReply;
   final void Function(String userId, String nick) onPrivateMessage;
@@ -2420,7 +2418,6 @@ class PortalPage extends StatelessWidget {
     );
   }
 }
-
 class _PortalItem {
   final IconData icon;
   final String title;
