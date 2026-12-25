@@ -1572,35 +1572,37 @@ class _ChatPageState extends State<ChatPage> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     TextButton.icon(
-                      onPressed: () {
-                        
-showDialog(
-  context: context,
-  barrierDismissible: true,
-  builder: (_) => PeoplePage(
-  peopleNotifier: roomUsersNotifier,
-  onReply: (personNick) {
-    controller.text = '@$personNick ';
-    controller.selection = TextSelection.collapsed(
-      offset: controller.text.length,
-    );
-  },
-  onPrivateMessage: (personId, personNick) {
-    debugPrint('PRIVATE CHAT TARGET: $personId / $personNick');
+  onPressed: () {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => PeoplePage(
+        peopleNotifier: roomUsersNotifier,
+        onReply: (personNick) {
+          controller.text = '@$personNick ';
+          controller.selection = TextSelection.collapsed(
+            offset: controller.text.length,
+          );
+        },
+        onPrivateMessage: (personId, personNick) {
+          debugPrint('PRIVATE CHAT TARGET: $personId / $personNick');
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Выбран пользователь: $personNick'),
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Выбран пользователь: $personNick'),
+            ),
+          );
+        },
       ),
     );
   },
-),                     
-                      icon: const Icon(Icons.people, color: Colors.white),
-                      label: const Text(
-                        'Люди',
-                        style: TextStyle(color: Colors.white),
-                      ),
-                    ),
+  icon: const Icon(Icons.people, color: Colors.white),
+  label: const Text(
+    'Люди',
+    style: TextStyle(color: Colors.white),
+  ),
+),
+                      
                                         TextButton.icon(
                       onPressed: () => showChatMenu(
                         context,
@@ -1738,93 +1740,88 @@ class PeoplePage extends StatelessWidget {
     required this.onPrivateMessage,
   });
     void openUserActions(
-    BuildContext context,
-    String personNick,
-    String personId,
-  ) {
-    showDialog(
-      context: context,
-      builder: (menuContext) {
-        return AlertDialog(
-          backgroundColor: const Color(0xFFF4FAFE),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+  BuildContext context,
+  String personNick,
+  String personId,
+) {
+  showDialog(
+    context: context,
+    builder: (menuContext) {
+      return AlertDialog(
+        backgroundColor: const Color(0xFFF4FAFE),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: Text(
+          personNick,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: moBlueDark,
+            fontWeight: FontWeight.bold,
           ),
-          title: Text(
-            personNick,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: moBlueDark,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 8,
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.reply, color: moBlueDark),
-                title: const Text(
-                  'Ответить',
-                  style: TextStyle(color: moBlueDark),
-                ),
-                onTap: () {
-                  Navigator.pop(menuContext);
-                  Navigator.pop(context);
-                  onReply(personNick);
-                },
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 8,
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.reply, color: moBlueDark),
+              title: const Text(
+                'Ответить',
+                style: TextStyle(color: moBlueDark),
               ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(
-                  Icons.mail_outline,
-                  color: moBlueDark,
-                ),
-                title: const Text(
-                  'Личное сообщение',
-                  style: TextStyle(color: moBlueDark),
-                ),
-                onTap: () {
+              onTap: () {
+                Navigator.pop(menuContext);
+                Navigator.pop(context);
+                onReply(personNick);
+              },
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(
+                Icons.mail_outline,
+                color: moBlueDark,
+              ),
+              title: const Text(
+                'Личное сообщение',
+                style: TextStyle(color: moBlueDark),
+              ),
+              onTap: () {
                 Navigator.pop(menuContext);
                 Navigator.pop(context);
                 onPrivateMessage(personId, personNick);
-                       },
-                      ),
-                    ),
-                  );
-                },
+              },
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(
+                Icons.person_outline,
+                color: moBlueDark,
               ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(
-                  Icons.person_outline,
-                  color: moBlueDark,
-                ),
-                title: const Text(
-                  'Анкета',
-                  style: TextStyle(color: moBlueDark),
-                ),
-                onTap: () {
-                  Navigator.pop(menuContext);
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const ProfilePage(),
-                    ),
-                  );
-                },
+              title: const Text(
+                'Анкета',
+                style: TextStyle(color: moBlueDark),
               ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
+              onTap: () {
+                Navigator.pop(menuContext);
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ProfilePage(),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      );
+    },
+  );
+    }
   @override
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
