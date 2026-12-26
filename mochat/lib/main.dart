@@ -9,6 +9,10 @@ import 'dart:async';
 const secureStorage = FlutterSecureStorage();
 final GlobalKey<NavigatorState> moChatNavigatorKey =
     GlobalKey<NavigatorState>();
+RealtimeChannel? privateNotificationChannel;
+OverlayEntry? privateMessageOverlay;
+Timer? privateMessageOverlayTimer;
+String? activePrivateChatUserId;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
