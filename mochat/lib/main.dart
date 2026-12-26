@@ -1866,6 +1866,44 @@ final currentUserId = supabase.auth.currentUser?.id;
 final canSeeReplyHighlight = isReply &&
     (item.senderId == currentUserId ||
         item.replyToUserId == currentUserId);
+                            
+ void openMessageUserMenu() {
+  final personId = item.senderId ?? '';
+
+  if (personId.isEmpty) return;
+
+  showUserActionsMenu(
+    context,
+    item.nick,
+    personId,
+    onReply: () {
+      replyToUserId = personId;
+      controller.text = '@${item.nick} ';
+      controller.selection = TextSelection.collapsed(
+        offset: controller.text.length,
+      );
+    },
+    onPrivateMessage: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PrivateChatPage(
+            otherUserId: personId,
+            otherNick: item.nick,
+          ),
+        ),
+      );
+    },
+    onProfile: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const ProfilePage(),
+        ),
+      );
+    },
+  );
+ }
 
 return Padding(
   padding: const EdgeInsets.symmetric(vertical: 4),
@@ -1924,17 +1962,24 @@ return Padding(
                 ),
               ),
             )
-          : RichText(
-              text: TextSpan(
-                children: [
-                  TextSpan(
-                    text: '${item.nick}: ',
-                    style: TextStyle(
-                      color: item.color,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
-                  ),
+    : RichText(
+    text: TextSpan(
+      children: [
+          WidgetSpan(
+  alignment: PlaceholderAlignment.baseline,
+  baseline: TextBaseline.alphabetic,
+  child: GestureDetector(
+    onTap: openMessageUserMenu,
+    child: Text(
+      '${item.nick}: ',
+      style: TextStyle(
+        color: item.color,
+        fontWeight: FontWeight.bold,
+        fontSize: 15,
+      ),
+    ),
+  ),
+),
                   TextSpan(
                     text: item.message,
                     style: const TextStyle(
@@ -2613,7 +2658,73 @@ Future<void> sendPrivateMessage() async {
     );
   }
 }
-  class PeoplePage extends StatelessWidget {
+void showUserActionsMenu(
+  BuildContext context,
+  String personNick,
+  String personId, {
+  required VoidCallback onReply,
+  required VoidCallback onPrivateMessage,
+  required VoidCallback onProfile,
+  bool closeParent = false,
+}) {
+  showDialog(
+    context: context,
+    builder: (menuContext) => AlertDialog(
+      backgroundColor: const Color(0xFFF4FAFE),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+      ),
+      title: Text(
+        personNick,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          color: moBlueDark,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 8,
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.reply, color: moBlueDark),
+            title: const Text('Ответить'),
+            onTap: () {
+              Navigator.pop(menuContext);
+              if (closeParent) Navigator.pop(context);
+              onReply();
+            },
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.mail_outline, color: moBlueDark),
+            title: const Text('Личное сообщение'),
+            onTap: () {
+              Navigator.pop(menuContext);
+              if (closeParent) Navigator.pop(context);
+              onPrivateMessage();
+            },
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.person_outline, color: moBlueDark),
+            title: const Text('Анкета'),
+            onTap: () {
+              Navigator.pop(menuContext);
+              if (closeParent) Navigator.pop(context);
+              onProfile();
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class PeoplePage extends StatelessWidget {
   final ValueNotifier<List<Map<String, dynamic>>> peopleNotifier;
   final void Function(String userId, String nick) onReply;
   final void Function(String userId, String nick) onPrivateMessage;
@@ -2623,89 +2734,30 @@ Future<void> sendPrivateMessage() async {
     required this.onReply,
     required this.onPrivateMessage,
   });
-    void openUserActions(
+    
+  void openUserActions(
   BuildContext context,
   String personNick,
   String personId,
 ) {
-  showDialog(
-    context: context,
-    builder: (menuContext) {
-      return AlertDialog(
-        backgroundColor: const Color(0xFFF4FAFE),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        title: Text(
-          personNick,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: moBlueDark,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 8,
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.reply, color: moBlueDark),
-              title: const Text(
-                'Ответить',
-                style: TextStyle(color: moBlueDark),
-              ),
-              onTap: () {
-                Navigator.pop(menuContext);
-                Navigator.pop(context);
-                onReply(personId, personNick);
-              },
-            ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(
-                Icons.mail_outline,
-                color: moBlueDark,
-              ),
-              title: const Text(
-                'Личное сообщение',
-                style: TextStyle(color: moBlueDark),
-              ),
-              onTap: () {
-                Navigator.pop(menuContext);
-                Navigator.pop(context);
-                onPrivateMessage(personId, personNick);
-              },
-            ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(
-                Icons.person_outline,
-                color: moBlueDark,
-              ),
-              title: const Text(
-                'Анкета',
-                style: TextStyle(color: moBlueDark),
-              ),
-              onTap: () {
-                Navigator.pop(menuContext);
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const ProfilePage(),
-                  ),
-                );
-              },
-            ),
-          ],
+  showUserActionsMenu(
+    context,
+    personNick,
+    personId,
+    closeParent: true,
+    onReply: () => onReply(personId, personNick),
+    onPrivateMessage: () =>
+        onPrivateMessage(personId, personNick),
+    onProfile: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const ProfilePage(),
         ),
       );
     },
   );
-    }
+  }         
   @override
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
