@@ -1805,6 +1805,17 @@ void dispose() {
                         itemCount: items.length,
                         itemBuilder: (context, index) {
                           final item = items[index];
+                            final replySpaceIndex = item.message.indexOf(' ');
+final isReply = item.message.startsWith('@') &&
+    replySpaceIndex > 1;
+
+final replyNick = isReply
+    ? item.message.substring(1, replySpaceIndex)
+    : '';
+
+final replyText = isReply
+    ? item.message.substring(replySpaceIndex + 1)
+    : '';
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             child: item.isSystem
