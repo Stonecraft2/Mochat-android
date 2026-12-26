@@ -1081,6 +1081,8 @@ class RoomInfo {
 
                                                       class _RoomsPageState extends State<RoomsPage> {
                                                         final supabase = Supabase.instance.client;
+                                                            final Map<String, RealtimeChannel> roomPresenceChannels = {};
+                                                             final Map<String, int> onlineCounts = {};
 
                                                           late Future<List<RoomInfo>> roomsFuture;
 
@@ -1096,10 +1098,41 @@ class RoomInfo {
                                                                                               .select('id, name')
                                                                                                       .order('created_at');
 
-                                                                                                          return (data as List)
-                                                                                                                  .map((room) => RoomInfo.fromMap(room))
-                                                                                                                          .toList();
-                                                                                                                            }
+                                                                                                          final rooms = (data as List)
+    .map((room) => RoomInfo.fromMap(room))
+    .toList();
+
+startRoomsPresence(rooms);
+
+return rooms;                                                                                                                             void startRoomsPresence(List<RoomInfo> rooms) {
+  final user = supabase.auth.currentUser;
+  if (user == null) return;
+
+  for (final room in rooms) {
+    final channel = supabase.channel(
+      'room_presence_${room.id}',
+    );
+
+    roomPresenceChannels[room.id] = channel;
+
+    channel
+        .onPresenceSync((payload) {
+          if (!mounted) return;
+
+          final count = channel
+              .presenceState()
+              .fold<int>(
+                0,
+                (total, entry) => total + entry.presences.length,
+              );
+
+          setState(() {
+            onlineCounts[room.id] = count;
+          });
+        })
+        .subscribe();
+  }
+                                                                                                                             }
 
                                                                                                                               @override
                                                                                                                                 Widget build(BuildContext context) {
