@@ -1197,6 +1197,36 @@ if (widget.role == 'owner')
       ],
     ),
   ),
+    if (widget.role == 'owner')
+  Padding(
+    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+    child: SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AdminPanelPage(
+                nick: widget.nick,
+              ),
+            ),
+          );
+        },
+        icon: const Icon(Icons.admin_panel_settings),
+        label: const Text('ПАНЕЛЬ АДМИНИСТРАТОРА'),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: moBlueDark,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(6),
+          ),
+        ),
+      ),
+    ),
+  ),
+                                                                                                                                                                            
                                                                                                                                                                                                     Expanded(
                                                                                                                                                                                                                     child: FutureBuilder<List<RoomInfo>>(
                                                                                                                                                                                                                                       future: roomsFuture,
