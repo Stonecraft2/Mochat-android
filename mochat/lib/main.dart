@@ -1116,24 +1116,32 @@ return rooms;
 
     roomPresenceChannels[room.id] = channel;
 
-    channel
-        .onPresenceSync((payload) {
-          if (!mounted) return;
+    void refreshCount() {
+  if (!mounted) return;
 
-          final count = channel
-              .presenceState()
-              .fold<int>(
-                0,
-                (total, entry) => total + entry.presences.length,
-              );
+  final count = channel
+      .presenceState()
+      .fold<int>(
+        0,
+        (total, entry) => total + entry.presences.length,
+      );
 
-          setState(() {
-            onlineCounts[room.id] = count;
-          });
-        })
-        .subscribe();
-  }
-                                                                                                                             }
+  setState(() {
+    onlineCounts[room.id] = count;
+  });
+}
+
+channel
+    .onPresenceSync((payload) {
+      refreshCount();
+    })
+    .onPresenceJoin((payload) {
+      refreshCount();
+    })
+    .onPresenceLeave((payload) {
+      refreshCount();
+    })
+    .subscribe();                                                                                                                             }
 
                                                                                                                               @override
                                                                                                                                 Widget build(BuildContext context) {
