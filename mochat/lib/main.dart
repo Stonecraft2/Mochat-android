@@ -1141,7 +1141,9 @@ channel
     .onPresenceLeave((payload) {
       refreshCount();
     })
-    .subscribe();                                                                                                                             }
+    .subscribe();
+  }
+ }
 
                                                                                                                               @override
                                                                                                                                 Widget build(BuildContext context) {
