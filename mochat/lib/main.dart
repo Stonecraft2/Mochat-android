@@ -1109,6 +1109,7 @@ class _ChatPageState extends State<ChatPage> {
   RealtimeChannel? messagesChannel;
 RealtimeChannel? presenceChannel;
 bool presenceInitialized = false;
+bool presenceHasSynced = false;
 
   final controller = TextEditingController();
   final scrollController = ScrollController();
@@ -1240,41 +1241,101 @@ startRoomPresence();
         )
         .subscribe();
   }
-    void startRoomPresence() {
-    final user = supabase.auth.currentUser;
-    if (user == null || presenceInitialized) return;
+    
+void startRoomPresence() {
+  final user = supabase.auth.currentUser;
+  if (user == null || presenceInitialized) return;
 
-    presenceInitialized = true;
+  presenceInitialized = true;
 
-    presenceChannel = supabase.channel(
-  'room_presence_${widget.roomId}',
-  opts: RealtimeChannelConfig(
-    key: 'room_${widget.roomId}_${user.id}',
-  ),
-);
-    presenceChannel!
-        .onPresenceSync((payload) {
-          if (!mounted) return;
-          updatePresenceUsers();
-        })
-        .onPresenceJoin((payload) {
-          if (!mounted) return;
-          updatePresenceUsers();
-        })
-        .onPresenceLeave((payload) {
-          if (!mounted) return;
-          updatePresenceUsers();
-        })
-        .subscribe((status, error) async {
-          if (status == RealtimeSubscribeStatus.subscribed) {
-            await presenceChannel!.track({
-              'user_id': user.id,
-              'nick': widget.nick,
-              'role': await AuthService.getUserRole() ?? 'member',
-            });
-          }
-        });
-  }
+  presenceChannel = supabase.channel(
+    'room_presence_${widget.roomId}',
+    opts: RealtimeChannelConfig(
+      key: 'room_${widget.roomId}_${user.id}',
+    ),
+  );
+
+  presenceChannel!
+      .onPresenceSync((payload) {
+        if (!mounted) return;
+
+        updatePresenceUsers();
+        presenceHasSynced = true;
+      })
+      .onPresenceJoin((payload) {
+        if (!mounted) return;
+
+        updatePresenceUsers();
+
+        if (!presenceHasSynced) return;
+
+        for (final presence in payload.newPresences) {
+          final data = presence.payload;
+          final userId = data['user_id']?.toString();
+
+          if (userId == null || userId == user.id) continue;
+
+          final nick =
+              data['nick']?.toString() ?? 'Пользователь';
+          final role = data['role']?.toString() ?? 'member';
+          final statusText =
+              role == 'owner' ? ' (админ)' : '';
+
+          setState(() {
+            roomEvents.add(
+              ChatMessage(
+                '',
+                '$nick$statusText зашёл',
+                const Color(0xFF7895A8),
+                isSystem: true,
+                createdAt: DateTime.now(),
+              ),
+            );
+          });
+        }
+      })
+      .onPresenceLeave((payload) {
+        if (!mounted) return;
+
+        updatePresenceUsers();
+
+        if (!presenceHasSynced) return;
+
+        for (final presence in payload.leftPresences) {
+          final data = presence.payload;
+          final userId = data['user_id']?.toString();
+
+          if (userId == null || userId == user.id) continue;
+
+          final nick =
+              data['nick']?.toString() ?? 'Пользователь';
+          final role = data['role']?.toString() ?? 'member';
+          final statusText =
+              role == 'owner' ? ' (админ)' : '';
+
+          setState(() {
+            roomEvents.add(
+              ChatMessage(
+                '',
+                '$nick$statusText вышел',
+                const Color(0xFF7895A8),
+                isSystem: true,
+                createdAt: DateTime.now(),
+              ),
+            );
+          });
+        }
+      })
+      .subscribe((status, error) async {
+        if (status == RealtimeSubscribeStatus.subscribed) {
+          await presenceChannel!.track({
+            'user_id': user.id,
+            'nick': widget.nick,
+            'role': await AuthService.getUserRole() ?? 'member',
+          });
+        }
+      });
+}
 
   void updatePresenceUsers() {
     final channel = presenceChannel;
@@ -1462,15 +1523,15 @@ void dispose() {
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             child: item.isSystem
-                                ? Text(
-                                    item.message,
-                                    textAlign: TextAlign.left,
-                                    style: TextStyle(
-                                      color: item.color,
-                                      fontSize: 14,
-                                      fontStyle: FontStyle.italic,
-                                    ),
-                                  )
+    ? Text(
+        item.message,
+        textAlign: TextAlign.left,
+        style: TextStyle(
+          color: const Color(0xFF7895A8),
+          fontSize: 12,
+          fontStyle: FontStyle.italic,
+        ),
+      )
                                 : RichText(
                                     text: TextSpan(
                                       children: [
