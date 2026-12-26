@@ -1989,59 +1989,71 @@ class _PrivateChatPageState extends State<PrivateChatPage> {
     loadPrivateMessages();
   }
 
-  Future<void> loadPrivateMessages() async {
+  
+Future<void> loadPrivateMessages() async {
   if (currentUserId.isEmpty) {
     if (mounted) {
       setState(() => isLoading = false);
     }
     return;
   }
-    try {
-      final sent = await supabase
-          .from('private_messages')
-          .select('id, sender_id, receiver_id, content, created_at, read_at')
-          .eq('sender_id', currentUserId)
-          .eq('receiver_id', widget.otherUserId);
 
-      final received = await supabase
-          .from('private_messages')
-          .select('id, sender_id, receiver_id, content, created_at, read_at')
-          .eq('sender_id', widget.otherUserId)
-          .eq('receiver_id', currentUserId);
+  try {
+    // Отмечаем входящие сообщения этого собеседника прочитанными.
+    await supabase
+        .from('private_messages')
+        .update({
+          'read_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('sender_id', widget.otherUserId)
+        .eq('receiver_id', currentUserId)
+        .isFilter('read_at', null);
 
-      final combined = <Map<String, dynamic>>[
-        ...sent.map((row) => Map<String, dynamic>.from(row)),
-        ...received.map((row) => Map<String, dynamic>.from(row)),
-      ];
+    final sent = await supabase
+        .from('private_messages')
+        .select('id, sender_id, receiver_id, content, created_at, read_at')
+        .eq('sender_id', currentUserId)
+        .eq('receiver_id', widget.otherUserId);
 
-      combined.sort(
-        (a, b) => DateTime.parse(a['created_at'].toString())
-            .compareTo(DateTime.parse(b['created_at'].toString())),
-      );
+    final received = await supabase
+        .from('private_messages')
+        .select('id, sender_id, receiver_id, content, created_at, read_at')
+        .eq('sender_id', widget.otherUserId)
+        .eq('receiver_id', currentUserId);
 
-      if (!mounted) return;
+    final combined = <Map<String, dynamic>>[
+      ...sent.map((row) => Map<String, dynamic>.from(row)),
+      ...received.map((row) => Map<String, dynamic>.from(row)),
+    ];
 
-      setState(() {
-        privateMessages = combined;
-        isLoading = false;
-      });
+    combined.sort(
+      (a, b) => DateTime.parse(a['created_at'].toString())
+          .compareTo(DateTime.parse(b['created_at'].toString())),
+    );
 
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (scrollController.hasClients) {
-          scrollController.jumpTo(
-            scrollController.position.maxScrollExtent,
-          );
-        }
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => isLoading = false);
+    if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Ошибка загрузки: $e')),
-      );
-    }
+    setState(() {
+      privateMessages = combined;
+      isLoading = false;
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (scrollController.hasClients) {
+        scrollController.jumpTo(
+          scrollController.position.maxScrollExtent,
+        );
+      }
+    });
+  } catch (e) {
+    if (!mounted) return;
+    setState(() => isLoading = false);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Ошибка загрузки: $e')),
+    );
   }
+}
 
   void subscribeToPrivateMessages() {
     if (currentUserId.isEmpty) return;
