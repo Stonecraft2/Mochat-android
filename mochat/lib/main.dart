@@ -1104,7 +1104,8 @@ class RoomInfo {
 
 startRoomsPresence(rooms);
 
-return rooms;                                                                                                                             void startRoomsPresence(List<RoomInfo> rooms) {
+return rooms;
+}                                                                                                                                                      void startRoomsPresence(List<RoomInfo> rooms) {
   final user = supabase.auth.currentUser;
   if (user == null) return;
 
