@@ -1197,7 +1197,7 @@ if (widget.role == 'owner')
       ],
     ),
   ),
-    if (widget.role == 'owner')
+if (widget.role == 'owner')
   Padding(
     padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
     child: SizedBox(
