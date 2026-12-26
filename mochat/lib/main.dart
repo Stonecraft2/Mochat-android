@@ -1809,7 +1809,8 @@ class _PrivateChatPageState extends State<PrivateChatPage> {
     super.initState();
 
     currentUserId = supabase.auth.currentUser?.id ?? '';
-
+    activePrivateChatUserId = widget.otherUserId;
+      
     subscribeToPrivateMessages();
     loadPrivateMessages();
   }
@@ -2057,7 +2058,11 @@ Future<void> sendPrivateMessage() async {
     if (privateChannel != null) {
       unawaited(supabase.removeChannel(privateChannel!));
     }
-
+      
+    if (activePrivateChatUserId == widget.otherUserId) {
+  activePrivateChatUserId = null;
+    }
+      
     super.dispose();
   }
 
