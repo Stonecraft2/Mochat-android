@@ -1857,7 +1857,7 @@ return Padding(
               ),
               decoration: canSeeReplyHighlight
                   ? BoxDecoration(
-                      color: const Color(0xFF353535),
+                      color: const Color(0xFF454545),
                       borderRadius: BorderRadius.circular(6),
                     )
                   : null,
@@ -1867,7 +1867,7 @@ return Padding(
                     TextSpan(
                       text: '${item.nick}: ',
                       style: const TextStyle(
-                        color: moBlueDark,
+                        color: item.color,
                         fontWeight: FontWeight.normal,
                         fontSize: 15,
                       ),
