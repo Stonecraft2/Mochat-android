@@ -2872,7 +2872,7 @@ trailing: Row(
           vertical: 4,
         ),
         decoration: const BoxDecoration(
-          color: moBlueDark,
+          color: Colors.red,
           shape: BoxShape.circle,
         ),
         child: Text(
