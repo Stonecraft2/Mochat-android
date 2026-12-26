@@ -14,6 +14,178 @@ OverlayEntry? privateMessageOverlay;
 Timer? privateMessageOverlayTimer;
 String? activePrivateChatUserId;
 
+void startPrivateNotificationListener() {
+  final supabase = Supabase.instance.client;
+  final userId = supabase.auth.currentUser?.id ?? '';
+
+  if (userId.isEmpty) return;
+
+  if (privateNotificationChannel != null) {
+    unawaited(supabase.removeChannel(privateNotificationChannel!));
+  }
+
+  privateNotificationChannel = supabase
+      .channel('private_notifications_$userId')
+      .onPostgresChanges(
+        event: PostgresChangeEvent.insert,
+        schema: 'public',
+        table: 'private_messages',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'receiver_id',
+          value: userId,
+        ),
+        callback: (payload) {
+          final senderId =
+              payload.newRecord['sender_id']?.toString() ?? '';
+
+          if (senderId.isEmpty) return;
+
+          if (activePrivateChatUserId == senderId) return;
+
+          showPrivateMessageNotification();
+        },
+      )
+      .subscribe();
+}
+
+void hidePrivateMessageNotification() {
+  privateMessageOverlayTimer?.cancel();
+  privateMessageOverlayTimer = null;
+
+  final overlay = privateMessageOverlay;
+  privateMessageOverlay = null;
+
+  overlay?.remove();
+}
+
+void showPrivateMessageNotification() {
+  final navigator = moChatNavigatorKey.currentState;
+  final overlayState = moChatNavigatorKey.currentState?.overlay;
+
+  if (navigator == null || overlayState == null) return;
+
+  hidePrivateMessageNotification();
+
+  bool isVisible = true;
+  StateSetter? updateOverlay;
+
+  privateMessageOverlay = OverlayEntry(
+    builder: (context) {
+      return Positioned(
+        top: 0,
+        left: 16,
+        right: 16,
+        child: SafeArea(
+          bottom: false,
+          child: StatefulBuilder(
+            builder: (context, setOverlayState) {
+              updateOverlay = setOverlayState;
+
+              return AnimatedOpacity(
+                opacity: isVisible ? 1 : 0,
+                duration: const Duration(milliseconds: 300),
+                child: Material(
+                  color: Colors.transparent,
+                  child: GestureDetector(
+                    onTap: () {
+                      hidePrivateMessageNotification();
+
+                      navigator.push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              const PrivateMessagesListPage(),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10243D),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: const Color(0xFFD8B45A),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.25),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.mark_email_unread_rounded,
+                            color: Color(0xFFD8B45A),
+                            size: 30,
+                          ),
+                          const SizedBox(width: 14),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment:
+                                  CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Приватное сообщение',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  'У вас новое сообщение',
+                                  style: TextStyle(
+                                    color: Color(0xFFD5DCE5),
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: Color(0xFFD8B45A),
+                            size: 27,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    },
+  );
+
+  overlayState.insert(privateMessageOverlay!);
+
+  privateMessageOverlayTimer = Timer(
+    const Duration(milliseconds: 4700),
+    () {
+      updateOverlay?.call(() {
+        isVisible = false;
+      });
+
+      privateMessageOverlayTimer = Timer(
+        const Duration(milliseconds: 350),
+        hidePrivateMessageNotification,
+      );
+    },
+  );
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
     await initializeSupabase();
