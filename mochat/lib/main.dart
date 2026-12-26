@@ -1480,14 +1480,22 @@ startRoomPresence();
         }
       }
 
-      ChatMessage(
-  names[senderId] ?? 'Пользователь',
-  row['content'] as String,
-  colors[senderId] ?? moBlueDark,
-  createdAt: DateTime.parse(row['created_at']),
-  senderId: senderId,
-  replyToUserId: row['reply_to_user_id'] as String?,
-),
+      final loadedMessages = <ChatMessage>[];
+
+for (final row in data) {
+  final senderId = row['sender_id'] as String;
+
+  loadedMessages.add(
+    ChatMessage(
+      names[senderId] ?? 'Пользователь',
+      row['content'] as String,
+      colors[senderId] ?? moBlueDark,
+      createdAt: DateTime.parse(row['created_at']),
+      senderId: senderId,
+      replyToUserId: row['reply_to_user_id'] as String?,
+    ),
+  );
+}
 
       if (!mounted) return;
 
