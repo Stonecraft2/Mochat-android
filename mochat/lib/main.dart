@@ -7,6 +7,8 @@ import 'auth_service.dart';
 import 'dart:async';
 
 const secureStorage = FlutterSecureStorage();
+final GlobalKey<NavigatorState> moChatNavigatorKey =
+    GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,7 +29,8 @@ class MoChatApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'MoChat',
+  navigatorKey: moChatNavigatorKey,
+  title: 'MoChat',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: false,
