@@ -380,6 +380,7 @@ class _LoginPageState extends State<LoginPage> {
 
     try {
       await AuthService.login(nick, password);
+        startPrivateNotificationListener();
       await applyPendingNicknameColor();
 
       if (remember) {
@@ -449,6 +450,7 @@ class _LoginPageState extends State<LoginPage> {
     try {
       await AuthService.register(nick, password);
       await AuthService.login(nick, password);
+        startPrivateNotificationListener();
       await applyPendingNicknameColor();
 
       final role = await AuthService.getUserRole();
