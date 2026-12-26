@@ -2778,6 +2778,9 @@ Future<void> loadConversations() async {
 
                                 final nick =
                                     conversation['nick'].toString();
+                                  
+                                  final unreadCount =
+                                     (conversation['unread_count'] as int?) ?? 0;
 
                                 return Container(
                                   color: Colors.white.withValues(
@@ -2815,10 +2818,37 @@ Future<void> loadConversations() async {
                                         fontSize: 13,
                                       ),
                                     ),
-                                    trailing: const Icon(
-                                      Icons.chevron_right,
-                                      color: moBlueDark,
-                                    ),
+                                    
+trailing: Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    if (unreadCount > 0)
+      Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 8,
+          vertical: 4,
+        ),
+        decoration: const BoxDecoration(
+          color: moBlueDark,
+          shape: BoxShape.circle,
+        ),
+        child: Text(
+          unreadCount > 99 ? '99+' : unreadCount.toString(),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    const SizedBox(width: 8),
+    const Icon(
+      Icons.chevron_right,
+      color: moBlueDark,
+    ),
+  ],
+),
+
                                     onTap: () async {
                                       await Navigator.push(
                                         context,
