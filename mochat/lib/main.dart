@@ -1119,12 +1119,19 @@ return rooms;
     void refreshCount() {
   if (!mounted) return;
 
-  final count = channel
-      .presenceState()
-      .fold<int>(
-        0,
-        (total, entry) => total + entry.presences.length,
-      );
+  final onlineUserIds = <String>{};
+
+for (final entry in channel.presenceState()) {
+  for (final presence in entry.presences) {
+    final userId = presence.payload['user_id']?.toString();
+
+    if (userId != null && userId.isNotEmpty) {
+      onlineUserIds.add(userId);
+    }
+  }
+}
+
+final count = onlineUserIds.length;
 
   setState(() {
     onlineCounts[room.id] = count;
