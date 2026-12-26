@@ -1828,31 +1828,60 @@ final replyText = isReply
           fontStyle: FontStyle.italic,
         ),
       )
-                                : RichText(
-                                    text: TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text: '${item.nick}: ',
-                                          style: TextStyle(
-                                            color: item.color,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 15,
-                                          ),
-                                        ),
-                                        TextSpan(
-                                          text: item.message,
-                                          style: const TextStyle(
-                                            color: Colors.black87,
-                                            fontSize: 15,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                          );
-                        },
-                      ),
+              : isReply
+    ? Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 8,
+        ),
+        decoration: BoxDecoration(
+          color: const Color(0xFF353535),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: RichText(
+          text: TextSpan(
+            children: [
+              TextSpan(
+                text: '$replyNick: ',
+                style: const TextStyle(
+                  color: moBlueDark,
+                  fontWeight: FontWeight.normal,
+                  fontSize: 15,
+                ),
               ),
+              TextSpan(
+                text: replyText,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                ),
+              ),
+            ],
+          ),
+        ),
+      )
+    : RichText(
+        text: TextSpan(
+          children: [
+            TextSpan(
+              text: '${item.nick}: ',
+              style: TextStyle(
+                color: item.color,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
+            ),
+            TextSpan(
+              text: item.message,
+              style: const TextStyle(
+                color: Colors.black87,
+                fontSize: 15,
+              ),
+            ),
+          ],
+        ),
+      ),                
               Container(
                 color: Colors.white.withValues(alpha: 0.94),
                 padding: const EdgeInsets.fromLTRB(8, 7, 8, 5),
