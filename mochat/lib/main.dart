@@ -1881,7 +1881,10 @@ final replyText = isReply
             ),
           ],
         ),
-      ),                
+      ),
+                           );
+                        },
+                      ),
               Container(
                 color: Colors.white.withValues(alpha: 0.94),
                 padding: const EdgeInsets.fromLTRB(8, 7, 8, 5),
