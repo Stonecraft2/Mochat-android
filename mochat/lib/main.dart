@@ -43,7 +43,7 @@ void startPrivateNotificationListener() {
 
           if (activePrivateChatUserId == senderId) return;
 
-          showPrivateMessageNotification();
+          unawaited(showPrivateMessageNotification());
         },
       )
       .subscribe();
@@ -59,11 +59,30 @@ void hidePrivateMessageNotification() {
   overlay?.remove();
 }
 
-void showPrivateMessageNotification() {
+Future<void> showPrivateMessageNotification() async {
   final navigator = moChatNavigatorKey.currentState;
   final overlayState = moChatNavigatorKey.currentState?.overlay;
 
   if (navigator == null || overlayState == null) return;
+
+      final supabase = Supabase.instance.client;
+  final userId = supabase.auth.currentUser?.id ?? '';
+
+  if (userId.isEmpty) return;
+
+  var unreadCount = 0;
+
+  try {
+    final unreadRows = await supabase
+        .from('private_messages')
+        .select('id')
+        .eq('receiver_id', userId)
+        .isFilter('read_at', null);
+
+    unreadCount = unreadRows.length;
+  } catch (e) {
+    unreadCount = 1;
+  }
 
   hidePrivateMessageNotification();
 
@@ -126,31 +145,55 @@ void showPrivateMessageNotification() {
                             size: 30,
                           ),
                           const SizedBox(width: 14),
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'Приватное сообщение',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                SizedBox(height: 4),
-                                Text(
-                                  'У вас новое сообщение',
-                                  style: TextStyle(
-                                    color: Color(0xFFD5DCE5),
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                          Expanded(
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'Приватное сообщение',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(width: 9),
+          if (unreadCount > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 7,
+                vertical: 3,
+              ),
+              decoration: const BoxDecoration(
+                color: Colors.red,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                unreadCount > 99 ? '99+' : unreadCount.toString(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: 4),
+      const Text(
+        'У вас новое сообщение',
+        style: TextStyle(
+          color: Color(0xFFD5DCE5),
+          fontSize: 13,
+        ),
+      ),
+    ],
+  ),
+),
                           const Icon(
                             Icons.chevron_right_rounded,
                             color: Color(0xFFD8B45A),
