@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'supabase_config.dart';
 import 'auth_service.dart';
+import 'admin_panel_page.dart';
 import 'dart:async';
 
 const secureStorage = FlutterSecureStorage();
