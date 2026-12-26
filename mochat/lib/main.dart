@@ -1866,7 +1866,7 @@ return Padding(
                   children: [
                     TextSpan(
                       text: '${item.nick}: ',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: item.color,
                         fontWeight: FontWeight.normal,
                         fontSize: 15,
