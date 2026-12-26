@@ -1817,8 +1817,9 @@ controller.clear();
                         itemCount: items.length,
                         itemBuilder: (context, index) {
                           final item = items[index];
-                            final replySpaceIndex = item.message.indexOf(' ');
-final isReply = item.message.startsWith('@') &&
+                          final replySpaceIndex = item.message.indexOf(' ');
+final isReply = item.replyToUserId != null &&
+    item.message.startsWith('@') &&
     replySpaceIndex > 1;
 
 final replyNick = isReply
@@ -1828,77 +1829,93 @@ final replyNick = isReply
 final replyText = isReply
     ? item.message.substring(replySpaceIndex + 1)
     : '';
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: item.isSystem
-    ? Text(
-        item.message,
-        textAlign: TextAlign.left,
-        style: TextStyle(
-          color: const Color(0xFF7895A8),
-          fontSize: 12,
-          fontStyle: FontStyle.italic,
-        ),
-      )
-              : isReply
-    ? Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: 8,
-        ),
-        decoration: BoxDecoration(
-          color: const Color(0xFF353535),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: '$replyNick: ',
-                style: const TextStyle(
-                  color: moBlueDark,
-                  fontWeight: FontWeight.normal,
-                  fontSize: 15,
-                ),
-              ),
-              TextSpan(
-                text: replyText,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                ),
-              ),
-            ],
+
+final currentUserId = supabase.auth.currentUser?.id;
+
+final canSeeReplyHighlight = isReply &&
+    (item.senderId == currentUserId ||
+        item.replyToUserId == currentUserId);
+
+return Padding(
+  padding: const EdgeInsets.symmetric(vertical: 4),
+  child: item.isSystem
+      ? Text(
+          item.message,
+          textAlign: TextAlign.left,
+          style: const TextStyle(
+            color: Color(0xFF7895A8),
+            fontSize: 12,
+            fontStyle: FontStyle.italic,
           ),
-        ),
-      )
-    : RichText(
-        text: TextSpan(
-          children: [
-            TextSpan(
-              text: '${item.nick}: ',
-              style: TextStyle(
-                color: item.color,
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
+        )
+      : isReply
+          ? Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 8,
               ),
-            ),
-            TextSpan(
-              text: item.message,
-              style: const TextStyle(
-                color: Colors.black87,
-                fontSize: 15,
-              ),
-            ),
-          ],
-        ),
-      ),
-                           );
-                        },
+              decoration: canSeeReplyHighlight
+                  ? BoxDecoration(
+                      color: const Color(0xFF353535),
+                      borderRadius: BorderRadius.circular(6),
+                    )
+                  : null,
+              child: RichText(
+                text: TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '${item.nick}: ',
+                      style: const TextStyle(
+                        color: moBlueDark,
+                        fontWeight: FontWeight.normal,
+                        fontSize: 15,
                       ),
+                    ),
+                    TextSpan(
+                      text: '$replyNick : ',
+                      style: const TextStyle(
+                        color: moBlueDark,
+                        fontWeight: FontWeight.normal,
+                        fontSize: 15,
+                      ),
+                    ),
+                    TextSpan(
+                      text: replyText,
+                      style: TextStyle(
+                        color: canSeeReplyHighlight
+                            ? Colors.white
+                            : Colors.black87,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : RichText(
+              text: TextSpan(
+                children: [
+                  TextSpan(
+                    text: '${item.nick}: ',
+                    style: TextStyle(
+                      color: item.color,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
                   ),
-                
+                  TextSpan(
+                    text: item.message,
+                    style: const TextStyle(
+                      color: Colors.black87,
+                      fontSize: 15,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+);
+                           
               Container(
                 color: Colors.white.withValues(alpha: 0.94),
                 padding: const EdgeInsets.fromLTRB(8, 7, 8, 5),
