@@ -1144,6 +1144,16 @@ channel
     .subscribe();
   }
  }
+                                                                                                                            @override
+void dispose() {
+  for (final channel in roomPresenceChannels.values) {
+    unawaited(supabase.removeChannel(channel));
+  }
+
+  roomPresenceChannels.clear();
+
+  super.dispose();
+}
 
                                                                                                                               @override
                                                                                                                                 Widget build(BuildContext context) {
