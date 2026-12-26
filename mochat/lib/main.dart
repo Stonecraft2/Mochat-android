@@ -1397,6 +1397,7 @@ bool presenceInitialized = false;
 bool presenceHasSynced = false;
 
   final controller = TextEditingController();
+    String? replyToUserId;
   final scrollController = ScrollController();
 
   final messages = <ChatMessage>[];
@@ -1934,12 +1935,13 @@ TextButton.icon(
       barrierDismissible: true,
       builder: (_) => PeoplePage(
         peopleNotifier: roomUsersNotifier,
-        onReply: (personNick) {
-          controller.text = '@$personNick ';
-          controller.selection = TextSelection.collapsed(
-            offset: controller.text.length,
-          );
-        },
+        onReply: (personId, personNick) {
+  replyToUserId = personId;
+  controller.text = '@$personNick ';
+  controller.selection = TextSelection.collapsed(
+    offset: controller.text.length,
+  );
+},
         onPrivateMessage: (personId, personNick) {
           Navigator.push(
             context,
@@ -2551,7 +2553,7 @@ Future<void> sendPrivateMessage() async {
 }
   class PeoplePage extends StatelessWidget {
   final ValueNotifier<List<Map<String, dynamic>>> peopleNotifier;
-  final ValueChanged<String> onReply;
+  final void Function(String userId, String nick) onReply;
   final void Function(String userId, String nick) onPrivateMessage;
     const PeoplePage({
     super.key,
@@ -2596,7 +2598,7 @@ Future<void> sendPrivateMessage() async {
               onTap: () {
                 Navigator.pop(menuContext);
                 Navigator.pop(context);
-                onReply(personNick);
+                onReply(personId, personNick);
               },
             ),
             const Divider(height: 1),
