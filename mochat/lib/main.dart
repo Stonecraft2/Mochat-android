@@ -2641,83 +2641,92 @@ class _PrivateMessagesListPageState
     loadConversations();
   }
 
-  Future<void> loadConversations() async {
-    final currentUserId = supabase.auth.currentUser?.id ?? '';
+  
+Future<void> loadConversations() async {
+  final currentUserId = supabase.auth.currentUser?.id ?? '';
 
-    if (currentUserId.isEmpty) {
-      if (mounted) setState(() => isLoading = false);
-      return;
-    }
-
-    try {
-      final rows = await supabase
-          .from('private_messages')
-          .select('sender_id, receiver_id, content, created_at')
-          .or('sender_id.eq.$currentUserId,receiver_id.eq.$currentUserId')
-          .order('created_at', ascending: false);
-
-      final latestByUser = <String, Map<String, dynamic>>{};
-
-      for (final row in rows) {
-        final senderId = row['sender_id'].toString();
-        final receiverId = row['receiver_id'].toString();
-
-        final otherUserId =
-            senderId == currentUserId ? receiverId : senderId;
-
-        if (otherUserId == currentUserId) continue;
-
-        latestByUser.putIfAbsent(otherUserId, () {
-          return {
-            'user_id': otherUserId,
-            'content': row['content']?.toString() ?? '',
-            'created_at': row['created_at'].toString(),
-          };
-        });
-      }
-
-      final userIds = latestByUser.keys.toList();
-      final names = <String, String>{};
-
-      if (userIds.isNotEmpty) {
-        final profiles = await supabase
-            .from('profiles')
-            .select('id, username')
-            .inFilter('id', userIds);
-
-        for (final profile in profiles) {
-          names[profile['id'].toString()] =
-              profile['username']?.toString() ?? 'Пользователь';
-        }
-      }
-
-      final result = latestByUser.values.map((conversation) {
-        final userId = conversation['user_id'].toString();
-
-        return {
-          ...conversation,
-          'nick': names[userId] ?? 'Пользователь',
-        };
-      }).toList();
-
-      if (!mounted) return;
-
-      setState(() {
-        conversations = result;
-        isLoading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() => isLoading = false);
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Ошибка загрузки переписок: $e'),
-        ),
-      );
-    }
+  if (currentUserId.isEmpty) {
+    if (mounted) setState(() => isLoading = false);
+    return;
   }
+
+  try {
+    final rows = await supabase
+        .from('private_messages')
+        .select('sender_id, receiver_id, content, created_at, read_at')
+        .or('sender_id.eq.$currentUserId,receiver_id.eq.$currentUserId')
+        .order('created_at', ascending: false);
+
+    final latestByUser = <String, Map<String, dynamic>>{};
+    final unreadCounts = <String, int>{};
+
+    for (final row in rows) {
+      final senderId = row['sender_id'].toString();
+      final receiverId = row['receiver_id'].toString();
+
+      final otherUserId =
+          senderId == currentUserId ? receiverId : senderId;
+
+      if (otherUserId == currentUserId) continue;
+
+      // Считаем только входящие непрочитанные сообщения.
+      if (receiverId == currentUserId && row['read_at'] == null) {
+        unreadCounts[otherUserId] =
+            (unreadCounts[otherUserId] ?? 0) + 1;
+      }
+
+      latestByUser.putIfAbsent(otherUserId, () {
+        return {
+          'user_id': otherUserId,
+          'content': row['content']?.toString() ?? '',
+          'created_at': row['created_at'].toString(),
+        };
+      });
+    }
+
+    final userIds = latestByUser.keys.toList();
+    final names = <String, String>{};
+
+    if (userIds.isNotEmpty) {
+      final profiles = await supabase
+          .from('profiles')
+          .select('id, username')
+          .inFilter('id', userIds);
+
+      for (final profile in profiles) {
+        names[profile['id'].toString()] =
+            profile['username']?.toString() ?? 'Пользователь';
+      }
+    }
+
+    final result = latestByUser.values.map((conversation) {
+      final userId = conversation['user_id'].toString();
+
+      return {
+        ...conversation,
+        'nick': names[userId] ?? 'Пользователь',
+        'unread_count': unreadCounts[userId] ?? 0,
+      };
+    }).toList();
+
+    if (!mounted) return;
+
+    setState(() {
+      conversations = result;
+      isLoading = false;
+    });
+  } catch (e) {
+    if (!mounted) return;
+
+    setState(() => isLoading = false);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Ошибка загрузки переписок: $e'),
+      ),
+    );
+  }
+}
 
   @override
   Widget build(BuildContext context) {
