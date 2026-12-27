@@ -1479,7 +1479,7 @@ startRoomPresence();
     try {
       final data = await supabase
           .from('messages')
-          .select('sender_id, content, created_at, reply_to_user_id')
+          .select('sender_id, content, created_at, reply_to_user_id, is_system')
           .eq('room_id', widget.roomId)
           .order('created_at', ascending: true);
 
@@ -1521,6 +1521,7 @@ for (final row in data) {
       names[senderId] ?? 'Пользователь',
       row['content'] as String,
       colors[senderId] ?? moBlueDark,
+      isSystem: row['is_system'] == true,
       createdAt: DateTime.parse(row['created_at']),
       senderId: senderId,
       replyToUserId: row['reply_to_user_id'] as String?,
