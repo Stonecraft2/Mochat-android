@@ -2109,7 +2109,7 @@ return Padding(
           item.message,
           textAlign: TextAlign.left,
           style: const TextStyle(
-            color: Color(0xFF7895A8),
+            color: const Color(0xFF555555),
             fontSize: 12,
             fontStyle: FontStyle.italic,
           ),
