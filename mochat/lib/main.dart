@@ -2666,6 +2666,7 @@ void showUserActionsMenu(
   required VoidCallback onReply,
   required VoidCallback onPrivateMessage,
   required VoidCallback onProfile,
+  Future<void> Function(String reason)? onWarning,
   bool closeParent = false,
 }) {
   showDialog(
@@ -2701,7 +2702,10 @@ void showUserActionsMenu(
           ),
           const Divider(height: 1),
           ListTile(
-            leading: const Icon(Icons.mail_outline, color: moBlueDark),
+            leading: const Icon(
+              Icons.mail_outline,
+              color: moBlueDark,
+            ),
             title: const Text('Личное сообщение'),
             onTap: () {
               Navigator.pop(menuContext);
@@ -2711,7 +2715,10 @@ void showUserActionsMenu(
           ),
           const Divider(height: 1),
           ListTile(
-            leading: const Icon(Icons.person_outline, color: moBlueDark),
+            leading: const Icon(
+              Icons.person_outline,
+              color: moBlueDark,
+            ),
             title: const Text('Анкета'),
             onTap: () {
               Navigator.pop(menuContext);
@@ -2719,12 +2726,67 @@ void showUserActionsMenu(
               onProfile();
             },
           ),
+          if (onWarning != null) ...[
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(
+                Icons.warning_amber_rounded,
+                color: Colors.orange,
+              ),
+              title: const Text('Предупреждение'),
+              onTap: () async {
+                Navigator.pop(menuContext);
+                if (closeParent) Navigator.pop(context);
+
+                final controller = TextEditingController();
+
+                final reason = await showDialog<String>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: const Text('Причина предупреждения'),
+                    content: TextField(
+                      controller: controller,
+                      autofocus: true,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        hintText: 'Укажите причину...',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(dialogContext);
+                        },
+                        child: const Text('Отмена'),
+                      ),
+                      ElevatedButton(
+                        onPressed: () {
+                          final value = controller.text.trim();
+
+                          if (value.isNotEmpty) {
+                            Navigator.pop(dialogContext, value);
+                          }
+                        },
+                        child: const Text('Отправить'),
+                      ),
+                    ],
+                  ),
+                );
+
+                controller.dispose();
+
+                if (reason != null && reason.isNotEmpty) {
+                  await onWarning(reason);
+                }
+              },
+            ),
+          ],
         ],
       ),
     ),
   );
 }
-
 class PeoplePage extends StatelessWidget {
   final ValueNotifier<List<Map<String, dynamic>>> peopleNotifier;
   final void Function(String userId, String nick) onReply;
