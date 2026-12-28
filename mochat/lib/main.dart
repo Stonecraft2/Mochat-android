@@ -1620,7 +1620,8 @@ for (final row in data) {
         )
         .subscribe();
   }
-void subscribeToRoomAlerts() {
+
+          void subscribeToRoomAlerts() {
   final user = supabase.auth.currentUser;
   if (user == null) return;
 
@@ -1665,85 +1666,91 @@ void subscribeToRoomAlerts() {
               barrierDismissible: false,
               builder: (dialogContext) {
                 return Dialog(
-  backgroundColor: Colors.transparent,
-  elevation: 0,
-  insetPadding: const EdgeInsets.symmetric(horizontal: 28),
-  child: Container(
-    padding: const EdgeInsets.all(22),
-    decoration: BoxDecoration(
-      color: const Color(0xFF20252B),
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(
-        color: const Color(0xFFE53935),
-        width: 2,
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: const Color(0xFFE53935).withOpacity(0.18),
-          blurRadius: 22,
-          spreadRadius: 2,
-        ),
-      ],
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Text(
-          'ПРЕДУПРЕЖДЕНИЕ',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Color(0xFFFF5252),
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1,
-          ),
-        ),
-
-        const SizedBox(height: 18),
-
-        Text(
-          data['reason']?.toString().isNotEmpty == true
-              ? 'Вам вынесено предупреждение.\n\nПричина: ${data['reason']}'
-              : 'Вам вынесено предупреждение.',
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            height: 1.5,
-          ),
-        ),
-
-        const SizedBox(height: 24),
-
-        SizedBox(
-          width: double.infinity,
-          height: 48,
-          child: ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF319BC8),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              elevation: 0,
-            ),
-            onPressed: () {
-              Navigator.pop(dialogContext);
-            },
-            child: const Text(
-              'ОК',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  ),
-);
-
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                  insetPadding:
+                      const EdgeInsets.symmetric(horizontal: 28),
+                  child: Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF20252B),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: const Color(0xFFE53935),
+                        width: 2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFE53935)
+                              .withOpacity(0.18),
+                          blurRadius: 22,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'ПРЕДУПРЕЖДЕНИЕ',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Color(0xFFFF5252),
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Text(
+                          data['reason']?.toString().isNotEmpty == true
+                              ? 'Вам вынесено предупреждение.\n\nПричина: ${data['reason']}'
+                              : 'Вам вынесено предупреждение.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            height: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor:
+                                  const Color(0xFF319BC8),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(14),
+                              ),
+                              elevation: 0,
+                            ),
+                            onPressed: () {
+                              Navigator.pop(dialogContext);
+                            },
+                            child: const Text(
+                              'ОК',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            );
+          }
+        },
+      )
+      .subscribe();
+          }
 void startRoomPresence() {
   final user = supabase.auth.currentUser;
   if (user == null || presenceInitialized) return;
