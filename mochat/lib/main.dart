@@ -2874,6 +2874,9 @@ class PeoplePage extends StatelessWidget {
         ),
       );
     },
+         onWarning: canModerate && onWarning != null
+        ? (reason) => onWarning!(personId, reason)
+        : null,
   );
   }         
   @override
