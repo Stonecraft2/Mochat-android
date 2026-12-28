@@ -2094,6 +2094,9 @@ TextButton.icon(
       barrierDismissible: true,
       builder: (_) => PeoplePage(
         peopleNotifier: roomUsersNotifier,
+        canModerate: canModerate,
+         onWarning: (personId, reason) =>
+         sendWarning(personId, reason),
         onReply: (personId, personNick) {
   replyToUserId = personId;
   controller.text = '@$personNick ';
