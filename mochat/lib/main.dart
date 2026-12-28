@@ -2109,7 +2109,7 @@ return Padding(
           item.message,
           textAlign: TextAlign.left,
           style: const TextStyle(
-            color: const Color(0xFF555555),
+            color: const Color(0xFF7895A8),
             fontSize: 12,
             fontStyle: FontStyle.italic,
           ),
@@ -2123,7 +2123,7 @@ return Padding(
               ),
               decoration: canSeeReplyHighlight
                   ? BoxDecoration(
-                    color: const Color(0xFFFFFF00),
+                    color: const Color(0xFF555555),
                       borderRadius: BorderRadius.circular(6),
                     )
                   : null,
