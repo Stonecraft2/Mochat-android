@@ -1884,7 +1884,11 @@ void dispose() {
   if (presenceChannel != null) {
     supabase.removeChannel(presenceChannel!);
   }
-
+    
+  if (roomAlertsChannel != null) {
+    supabase.removeChannel(roomAlertsChannel!);
+  }
+    
   roomUsersNotifier.dispose();
   controller.dispose();
   scrollController.dispose();
