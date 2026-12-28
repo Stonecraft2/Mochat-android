@@ -1455,6 +1455,7 @@ bool presenceHasSynced = false;
   
   bool isLoading = true;
   String currentRole = 'member';
+  bool roleLoaded = false;
 
 bool get canModerate =>
     ['owner', 'admin', 'moderator'].contains(currentRole);
