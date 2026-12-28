@@ -1951,6 +1951,9 @@ final canSeeReplyHighlight = isReply &&
         ),
       );
     },
+          onWarning: canModerate
+        ? (reason) => sendWarning(personId, reason)
+        : null,
   );
  }
 
