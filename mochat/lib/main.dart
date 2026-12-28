@@ -1917,7 +1917,13 @@ final canSeeReplyHighlight = isReply &&
     (item.senderId == currentUserId ||
         item.replyToUserId == currentUserId);
                             
- void openMessageUserMenu() {
+ Future<void> openMessageUserMenu() async {
+  if (!roleLoaded) {
+    await loadCurrentRole();
+  }
+
+  if (!mounted) return;
+
   final personId = item.senderId ?? '';
 
   if (personId.isEmpty) return;
