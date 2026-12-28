@@ -1489,6 +1489,7 @@ startRoomPresence();
   currentRole = (role ?? 'member').toLowerCase();
   roleLoaded = true;
 });
+}
 
 Future<void> sendWarning(
   String targetUserId,
@@ -1503,6 +1504,7 @@ Future<void> sendWarning(
         'p_reason': reason,
       },
     );
+  
 
     if (!mounted) return;
 
