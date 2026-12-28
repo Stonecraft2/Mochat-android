@@ -2790,7 +2790,6 @@ void showUserActionsMenu(
               title: const Text('Предупреждение'),
               onTap: () async {
                 Navigator.pop(menuContext);
-                if (closeParent) Navigator.pop(context);
 
                 final controller = TextEditingController();
 
