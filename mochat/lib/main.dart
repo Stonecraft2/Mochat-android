@@ -1428,6 +1428,7 @@ class _ChatPageState extends State<ChatPage> {
 
   RealtimeChannel? messagesChannel;
 RealtimeChannel? presenceChannel;
+RealtimeChannel? roomAlertsChannel;
 bool presenceInitialized = false;
 bool presenceHasSynced = false;
 
@@ -1478,6 +1479,7 @@ bool get canModerate =>
 
       loadMessages();
 subscribeToMessages();
+subscribeToRoomAlerts();
 startRoomPresence();
   }
   Future<void> loadCurrentRole() async {
@@ -1618,6 +1620,73 @@ for (final row in data) {
         )
         .subscribe();
   }
+void subscribeToRoomAlerts() {
+  final user = supabase.auth.currentUser;
+  if (user == null) return;
+
+  roomAlertsChannel = supabase.channel(
+    'room_alerts:${widget.roomId}',
+    opts: const RealtimeChannelConfig(private: true),
+  );
+
+  roomAlertsChannel!
+      .onBroadcast(
+        event: 'room_alert',
+        callback: (payload) {
+          if (!mounted) return;
+
+          final raw = payload['payload'];
+          final data = raw is Map
+              ? Map<String, dynamic>.from(raw)
+              : payload;
+
+          final message = data['message']?.toString() ?? '';
+          final type = data['type']?.toString() ?? '';
+          final targetId =
+              data['target_user_id']?.toString() ?? '';
+
+          if (message.isEmpty) return;
+
+          setState(() {
+            roomEvents.add(
+              ChatMessage(
+                '',
+                message,
+                const Color(0xFF7895A8),
+                isSystem: true,
+                createdAt: DateTime.now(),
+              ),
+            );
+          });
+
+          if (type == 'warning' && targetId == user.id) {
+            showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (dialogContext) {
+                return AlertDialog(
+                  title: const Text('Предупреждение'),
+                  content: Text(
+                    data['reason']?.toString().isNotEmpty == true
+                        ? 'Вам вынесено предупреждение.\n\nПричина: ${data['reason']}'
+                        : 'Вам вынесено предупреждение.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(dialogContext);
+                      },
+                      child: const Text('ОК'),
+                    ),
+                  ],
+                );
+              },
+            );
+          }
+        },
+      )
+      .subscribe();
+}
     
 void startRoomPresence() {
   final user = supabase.auth.currentUser;
