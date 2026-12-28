@@ -2089,8 +2089,14 @@ return Padding(
                   children: [
                     
 TextButton.icon(
-  onPressed: () {
-    showDialog(
+  onPressed: () async {
+  if (!roleLoaded) {
+    await loadCurrentRole();
+  }
+
+  if (!mounted) return;
+
+  showDialog(
       context: context,
       barrierDismissible: true,
       builder: (_) => PeoplePage(
