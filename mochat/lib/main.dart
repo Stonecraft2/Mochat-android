@@ -1454,11 +1454,16 @@ bool presenceHasSynced = false;
   
   
   bool isLoading = true;
+  String currentRole = 'member';
+
+bool get canModerate =>
+    ['owner', 'admin', 'moderator'].contains(currentRole);
   bool showWelcome = true;
 
   @override
   void initState() {
     super.initState();
+      loadCurrentRole();
     if (widget.initialMessage != null) {
   controller.text = widget.initialMessage!;
     }
@@ -1474,6 +1479,49 @@ bool presenceHasSynced = false;
 subscribeToMessages();
 startRoomPresence();
   }
+  Future<void> loadCurrentRole() async {
+  final role = await AuthService.getUserRole();
+
+  if (!mounted) return;
+
+  setState(() {
+    currentRole = (role ?? 'member').toLowerCase();
+  });
+}
+
+Future<void> sendWarning(
+  String targetUserId,
+  String reason,
+) async {
+  try {
+    await supabase.rpc(
+      'issue_warning',
+      params: {
+        'p_target_user_id': targetUserId,
+        'p_room_id': widget.roomId,
+        'p_reason': reason,
+      },
+    );
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Предупреждение отправлено'),
+      ),
+    );
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          e.toString().replaceFirst('Exception: ', ''),
+        ),
+      ),
+    );
+  }
+}
 
   Future<void> loadMessages() async {
     try {
