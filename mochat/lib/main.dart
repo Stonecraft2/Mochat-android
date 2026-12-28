@@ -2123,7 +2123,7 @@ return Padding(
               ),
               decoration: canSeeReplyHighlight
                   ? BoxDecoration(
-                      color: const Color(0xFF666666),
+                      color: const Color(0xFF858585),
                       borderRadius: BorderRadius.circular(6),
                     )
                   : null,
