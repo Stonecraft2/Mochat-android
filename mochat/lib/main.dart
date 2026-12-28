@@ -1486,9 +1486,9 @@ startRoomPresence();
   if (!mounted) return;
 
   setState(() {
-    currentRole = (role ?? 'member').toLowerCase();
-  });
-}
+  currentRole = (role ?? 'member').toLowerCase();
+  roleLoaded = true;
+});
 
 Future<void> sendWarning(
   String targetUserId,
