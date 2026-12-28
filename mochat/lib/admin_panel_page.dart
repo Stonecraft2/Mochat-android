@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'prison_management_page.dart';
 
 const adminBlue = Color(0xFF319BC8);
 const adminBackground = Color(0xFF101A28);
@@ -173,14 +174,23 @@ class AdminPanelPage extends StatelessWidget {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(14),
                     onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Раздел «${section.title}» будет подключён позже',
-                          ),
-                        ),
-                      );
-                    },
+  if (section.title == 'Блокировки') {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PrisonManagementPage(nick: nick),
+      ),
+    );
+  } else {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Раздел «${section.title}» будет подключён позже',
+        ),
+      ),
+    );
+  }
+},
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 15,
