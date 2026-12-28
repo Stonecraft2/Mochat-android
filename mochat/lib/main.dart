@@ -2842,11 +2842,15 @@ class PeoplePage extends StatelessWidget {
   final ValueNotifier<List<Map<String, dynamic>>> peopleNotifier;
   final void Function(String userId, String nick) onReply;
   final void Function(String userId, String nick) onPrivateMessage;
+  final bool canModerate;
+  final Future<void> Function(String userId, String reason)? onWarning;
     const PeoplePage({
     super.key,
     required this.peopleNotifier,
     required this.onReply,
     required this.onPrivateMessage,
+    this.canModerate = false,
+    this.onWarning,
   });
     
   void openUserActions(
