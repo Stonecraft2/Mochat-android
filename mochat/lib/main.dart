@@ -3978,18 +3978,20 @@ class PeoplePage extends StatelessWidget {
                       const Expanded(
                         child: Text(
                           'Люди в комнате',
-                          style: TextStyle(
-                            color: const Color(0xFF75D9FF),
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                          style: const TextStyle(
+  color: Color(0xFF75D9FF),
+  fontSize: 18,
+  fontWeight: FontWeight.bold,
+),
                           ),
                         ),
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(context),
                         icon: const Icon(
-                          color: const Color(0xFF75D9FF),
-                          color: moBlueDark,
+  Icons.close,
+  color: Color(0xFF75D9FF),
+),
                         ),
                       ),
                     ],
