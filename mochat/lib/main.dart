@@ -1483,6 +1483,7 @@ bool get canModerate =>
 subscribeToMessages();
 subscribeToRoomAlerts();
 startRoomPresence();
+startBanStatusWatcher();
   }
   Future<void> loadCurrentRole() async {
   final role = await AuthService.getUserRole();
