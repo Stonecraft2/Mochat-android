@@ -837,7 +837,7 @@ class _WinterLoginButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 72,
+      height: 56,
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -852,10 +852,10 @@ class _WinterLoginButton extends StatelessWidget {
                   const Color(0xFFBCEAFF).withValues(alpha: 0.95),
                 ],
         ),
-        borderRadius: BorderRadius.circular(34),
+        borderRadius: BorderRadius.circular(26),
         border: Border.all(
           color: primary ? const Color(0xFFB9F7FF) : Colors.white,
-          width: 2.5,
+          width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
@@ -878,7 +878,7 @@ class _WinterLoginButton extends StatelessWidget {
                 Icon(
                   icon,
                   color: const Color(0xFF06449E),
-                  size: 30,
+                  size: 22,
                 ),
                 const SizedBox(width: 12),
               ],
@@ -887,7 +887,7 @@ class _WinterLoginButton extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: primary ? Colors.white : const Color(0xFF063D91),
-                  fontSize: primary ? 30 : 22,
+                  fontSize: primary ? 22 : 18,
                   fontWeight: FontWeight.w800,
                   shadows: primary
                       ? const [
