@@ -2065,6 +2065,7 @@ void startRoomPresence() {
   
   @override
 void dispose() {
+     banCheckTimer?.cancel();
   if (messagesChannel != null) {
     supabase.removeChannel(messagesChannel!);
   }
