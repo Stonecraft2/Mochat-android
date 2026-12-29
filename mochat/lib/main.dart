@@ -698,7 +698,7 @@ class _LoginPageState extends State<LoginPage> {
                             icon: Icons.person,
                           ),
 
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 12),
 
                           winterField(
                             controller: passwordController,
@@ -707,7 +707,7 @@ class _LoginPageState extends State<LoginPage> {
                             password: true,
                           ),
 
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 8),
 
                           Row(
                             children: [
@@ -731,7 +731,7 @@ class _LoginPageState extends State<LoginPage> {
                                 child: Text(
                                   'Запомнить меня',
                                   style: TextStyle(
-                                    color: Color(0xFF063D91),
+                                    color: Color(0xFFD8F4FF),
                                     fontSize: 17,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -763,7 +763,7 @@ class _LoginPageState extends State<LoginPage> {
                                 child: Text(
                                   'ИЛИ',
                                   style: TextStyle(
-                                    color: Color(0xFF06449E),
+                                    color: Color(0xFF8DF2FF),
                                     fontSize: 19,
                                     fontWeight: FontWeight.w900,
                                   ),
@@ -778,7 +778,7 @@ class _LoginPageState extends State<LoginPage> {
                             ],
                           ),
 
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 10),
 
                           _WinterLoginButton(
                             title: 'Зарегистрироваться',
