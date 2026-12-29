@@ -740,7 +740,7 @@ class _LoginPageState extends State<LoginPage> {
                             ],
                           ),
 
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
 
                           _WinterLoginButton(
                             title: loading ? 'Входим...' : 'Войти',
@@ -748,7 +748,7 @@ class _LoginPageState extends State<LoginPage> {
                             onTap: loading ? null : enter,
                           ),
 
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 12),
 
                           Row(
                             children: [
@@ -797,7 +797,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
 
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 14),
 
                     SizedBox(
                       width: 250,
@@ -809,7 +809,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
 
-                    const SizedBox(height: 130),
+                    const SizedBox(height: 24),
                   ],
                 ),
               ),
@@ -869,7 +869,7 @@ class _WinterLoginButton extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(34),
+          borderRadius: BorderRadius.circular(26),
           onTap: onTap,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
