@@ -3958,7 +3958,7 @@ class PeoplePage extends StatelessWidget {
       child: Container(
         width: screenWidth * 0.84,
         decoration: BoxDecoration(
-          color: const Color(0xFFF4FAFE),
+          color: const Color(0xFF102D46),
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
             color: moBlue.withValues(alpha: 0.65),
@@ -3979,7 +3979,7 @@ class PeoplePage extends StatelessWidget {
                         child: Text(
                           'Люди в комнате',
                           style: TextStyle(
-                            color: moBlueDark,
+                            color: const Color(0xFF75D9FF),
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
@@ -3988,7 +3988,7 @@ class PeoplePage extends StatelessWidget {
                       IconButton(
                         onPressed: () => Navigator.pop(context),
                         icon: const Icon(
-                          Icons.close,
+                          color: const Color(0xFF75D9FF),
                           color: moBlueDark,
                         ),
                       ),
@@ -3996,16 +3996,17 @@ class PeoplePage extends StatelessWidget {
                   ),
                 ),
                 Divider(
-                  height: 1,
-                  color: moBlue.withValues(alpha: 0.35),
-                ),
+  height: 1,
+  thickness: 1.2,
+  color: const Color(0xFF367FA5),
+),
                 if (people.isEmpty)
                   const Padding(
                     padding: EdgeInsets.all(28),
                     child: Text(
                       'Пока никого нет',
                       style: TextStyle(
-                        color: moBlueDark,
+                        color: Color(0xFF9BCDE5),
                         fontSize: 16,
                       ),
                     ),
@@ -4022,25 +4023,35 @@ class PeoplePage extends StatelessWidget {
                         final personNick =
                             person['nick']?.toString() ?? 'Без имени';
 
-                            return ListTile(
+                            return Padding(
+  padding: const EdgeInsets.only(bottom: 8),
+  child: ListTile(
+    tileColor: const Color(0xFF153B59),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+    ),
+   contentPadding: const EdgeInsets.symmetric(
+  horizontal: 14,
+  vertical: 5,
+),                           
   leading: const CircleAvatar(
-    backgroundColor: moBlue,
+    backgroundColor: Color(0xFF153B59),
     child: Icon(
       Icons.person,
-      color: Colors.white,
+      color: Color(0xFF8DF2FF),
     ),
   ),
   title: Text(
     personNick,
     style: const TextStyle(
-      color: moBlueDark,
+      color: Color(0xFFE2F3FF),
       fontSize: 16,
       fontWeight: FontWeight.w600,
     ),
   ),
   trailing: const Icon(
     Icons.chevron_right,
-    color: moBlueDark,
+    color:  Color(0xFF75D9FF),
   ),
   onTap: () {
     final personId = person['user_id']?.toString() ?? '';
@@ -4055,7 +4066,10 @@ class PeoplePage extends StatelessWidget {
     }
 
     openUserActions(context, personNick, personId);
-                          },
+                               },
+                             ),
+                           );
+                         },
                         );
                       }).toList(),
                     ),
