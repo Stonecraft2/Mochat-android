@@ -3577,10 +3577,15 @@ title: const Text(
           const Divider(height: 1),
           ListTile(
             leading: const Icon(
-              Icons.mail_outline,
-              color: moBlueDark,
-            ),
-            title: const Text('Личное сообщение'),
+  Icons.mail_outline,
+  color: Color(0xFF75D9FF),
+),
+title: const Text(
+  'Личное сообщение',
+  style: TextStyle(
+    color: Color(0xFFE2F3FF),
+  ),
+),
             onTap: () {
               Navigator.pop(menuContext);
               if (closeParent) Navigator.pop(context);
@@ -3590,10 +3595,15 @@ title: const Text(
           const Divider(height: 1),
           ListTile(
             leading: const Icon(
-              Icons.person_outline,
-              color: moBlueDark,
-            ),
-            title: const Text('Анкета'),
+  Icons.person_outline,
+  color: Color(0xFF75D9FF),
+),
+title: const Text(
+  'Анкета',
+  style: TextStyle(
+    color: Color(0xFFE2F3FF),
+  ),
+),
             onTap: () {
               Navigator.pop(menuContext);
               if (closeParent) Navigator.pop(context);
