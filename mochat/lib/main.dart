@@ -1193,6 +1193,8 @@ textPainter.paint(
 );
 
 canvas.restore();
+   }
+  }
 
   @override
   bool shouldRepaint(covariant FallingMoChatPainter oldDelegate) {
