@@ -315,6 +315,79 @@ class SnowPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+class MoChatChatBackground extends StatelessWidget {
+  final Widget child;
+
+  const MoChatChatBackground({
+    super.key,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF061B30),
+                Color(0xFF0B2B45),
+                Color(0xFF123D5B),
+              ],
+            ),
+          ),
+        ),
+        CustomPaint(
+          painter: MoChatTextPatternPainter(),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+class MoChatTextPatternPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final textStyle = TextStyle(
+      color: const Color(0xFF66CFFF).withValues(alpha: 0.10),
+      fontSize: 21,
+      fontWeight: FontWeight.bold,
+      letterSpacing: 2,
+    );
+
+    final positions = [
+      Offset(-5, size.height * 0.08),
+      Offset(size.width * 0.48, size.height * 0.17),
+      Offset(size.width * 0.08, size.height * 0.31),
+      Offset(size.width * 0.58, size.height * 0.43),
+      Offset(-5, size.height * 0.57),
+      Offset(size.width * 0.48, size.height * 0.69),
+      Offset(size.width * 0.12, size.height * 0.83),
+      Offset(size.width * 0.62, size.height * 0.94),
+    ];
+
+    for (final position in positions) {
+      final textPainter = TextPainter(
+        text: TextSpan(
+          text: 'MoChat',
+          style: textStyle,
+        ),
+        textDirection: TextDirection.ltr,
+      );
+
+      textPainter.layout();
+      textPainter.paint(canvas, position);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
 
 class BlueHeader extends StatelessWidget {
   final String title;
