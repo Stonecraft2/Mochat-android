@@ -2731,7 +2731,10 @@ TextButton.icon(
       ),
     );
   },
-  icon: const Icon(Icons.people, color: Colors.white),
+  icon: const Icon(
+  Icons.people,
+  color: Color(0xFF75D9FF),
+),
   label: const Text(
     'Люди',
     style: TextStyle(color: Colors.white),
