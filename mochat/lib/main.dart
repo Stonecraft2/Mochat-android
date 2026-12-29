@@ -584,9 +584,8 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF063D91),
-      body: CustomPaint(
-        painter: WinterLoginPainter(),
-        child: SafeArea(
+      body: FallingMoChatBackground(
+  child: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(
               horizontal: 22,
@@ -1046,6 +1045,146 @@ class WinterLoginPainter extends CustomPainter {
   }
 }
 
+
+class FallingMoChatBackground extends StatefulWidget {
+  final Widget child;
+
+  const FallingMoChatBackground({
+    super.key,
+    required this.child,
+  });
+
+  @override
+  State<FallingMoChatBackground> createState() =>
+      _FallingMoChatBackgroundState();
+}
+
+class _FallingMoChatBackgroundState
+    extends State<FallingMoChatBackground>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController controller;
+
+  @override
+  void initState() {
+    super.initState();
+
+    controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 22),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, child) {
+        return CustomPaint(
+          painter: FallingMoChatPainter(
+            progress: controller.value,
+          ),
+          child: child,
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+class FallingMoChatPainter extends CustomPainter {
+  final double progress;
+
+  FallingMoChatPainter({required this.progress});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+
+    final background = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(0xFF102D46),
+          Color(0xFF153B59),
+          Color(0xFF081D32),
+        ],
+      ).createShader(rect);
+
+    canvas.drawRect(rect, background);
+
+    final glow = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF319BC8).withValues(alpha: 0.22),
+          Colors.transparent,
+        ],
+      ).createShader(
+        Rect.fromCircle(
+          center: Offset(size.width * 0.5, size.height * 0.45),
+          radius: size.width * 0.8,
+        ),
+      );
+
+    canvas.drawRect(rect, glow);
+
+    const positions = [
+      0.04, 0.15, 0.27, 0.39, 0.51,
+      0.63, 0.75, 0.87, 0.96, 0.10,
+      0.32, 0.55, 0.78, 0.91, 0.21,
+      0.45, 0.69, 0.83,
+    ];
+
+    const phases = [
+      0.1, 0.6, 0.3, 0.8, 0.2,
+      0.9, 0.4, 0.7, 0.5, 0.95,
+      0.15, 0.65, 0.35, 0.85, 0.45,
+      0.75, 0.25, 0.55,
+    ];
+
+    for (int i = 0; i < positions.length; i++) {
+      final y = ((phases[i] + progress * (0.55 + (i % 4) * 0.12)) %
+              1.2) -
+          0.1;
+
+      final textPainter = TextPainter(
+        text: TextSpan(
+          text: 'MoChat',
+          style: TextStyle(
+            color: const Color(0xFF75D9FF).withValues(
+              alpha: 0.13 + (i % 3) * 0.04,
+            ),
+            fontSize: 9 + (i % 3) * 2.0,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1.2,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      );
+
+      textPainter.layout();
+
+      textPainter.paint(
+        canvas,
+        Offset(
+          positions[i] * size.width,
+          y * size.height,
+        ),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant FallingMoChatPainter oldDelegate) {
+    return oldDelegate.progress != progress;
+  }
+}
     
 class RoomInfo {
   final String id;
