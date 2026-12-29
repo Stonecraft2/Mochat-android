@@ -1429,6 +1429,8 @@ class _ChatPageState extends State<ChatPage> {
   RealtimeChannel? messagesChannel;
 RealtimeChannel? presenceChannel;
 RealtimeChannel? roomAlertsChannel;
+Timer? banCheckTimer;
+bool banRedirecting = false;
 bool presenceInitialized = false;
 bool presenceHasSynced = false;
 
