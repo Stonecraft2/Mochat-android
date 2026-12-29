@@ -2385,7 +2385,7 @@ controller.clear();
     final items = allChatItems;
 
     return Scaffold(
-      body: SnowBackground(
+    body: MoChatChatBackground(
         child: SafeArea(
           child: Column(
             children: [
