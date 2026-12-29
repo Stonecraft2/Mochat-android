@@ -2471,82 +2471,265 @@ void showChatMenu(
   showModalBottomSheet(
     context: context,
     useSafeArea: true,
-    builder: (sheetContext) => SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.mail_outline),
-              title: const Text('Личные сообщения'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const PrivateMessagesListPage(),
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (sheetContext) => Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFF153B59),
+            Color(0xFF102D46),
+          ],
+        ),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(28),
+        ),
+        border: Border(
+          top: BorderSide(
+            color: Color(0xFF75D9FF),
+            width: 1.2,
+          ),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF75D9FF).withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              Row(
+                children: [
+                  const Icon(
+                    Icons.grid_view_rounded,
+                    color: Color(0xFF75D9FF),
+                    size: 27,
                   ),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.meeting_room),
-              title: const Text('Сменить комнату'),
-              onTap: () async {
-                Navigator.pop(sheetContext);
-
-                if (onLeaveRoom != null) {
-                  await onLeaveRoom();
-                }
-
-                final role = await AuthService.getUserRole();
-                if (!context.mounted) return;
-
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => RoomsPage(
-                      nick: nick,
-                      role: role,
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'Меню MoChat',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.person),
-              title: const Text('Моя анкета'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const ProfilePage(),
+                  const Icon(
+                    Icons.ac_unit,
+                    color: Color(0xFF75D9FF),
+                    size: 23,
                   ),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.store),
-              title: const Text('Чат-портал'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const PortalPage(),
+                ],
+              ),
+
+              const SizedBox(height: 8),
+
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'УПРАВЛЕНИЕ МЕССЕНДЖЕРОМ',
+                  style: TextStyle(
+                    color: Color(0xFF9BCDE5),
+                    fontSize: 10,
+                    letterSpacing: 1.4,
+                    fontWeight: FontWeight.w600,
                   ),
-                );
-              },
-            ),
-          ],
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              _menuItem(
+                icon: Icons.mail_outline_rounded,
+                title: 'Личные сообщения',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          const PrivateMessagesListPage(),
+                    ),
+                  );
+                },
+              ),
+
+              _menuItem(
+                icon: Icons.meeting_room_rounded,
+                title: 'Сменить комнату',
+                onTap: () async {
+                  Navigator.pop(sheetContext);
+
+                  if (onLeaveRoom != null) {
+                    await onLeaveRoom();
+                  }
+
+                  final role = await AuthService.getUserRole();
+                  if (!context.mounted) return;
+
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => RoomsPage(
+                        nick: nick,
+                        role: role,
+                      ),
+                    ),
+                  );
+                },
+              ),
+
+              _menuItem(
+                icon: Icons.person_outline_rounded,
+                title: 'Моя анкета',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ProfilePage(),
+                    ),
+                  );
+                },
+              ),
+
+              _menuItem(
+                icon: Icons.language_rounded,
+                title: 'Чат-портал',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const PortalPage(),
+                    ),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 10),
+
+              Container(
+                height: 1,
+                color: const Color(0xFF75D9FF).withValues(alpha: 0.25),
+              ),
+
+              const SizedBox(height: 12),
+
+              _menuItem(
+                icon: Icons.logout_rounded,
+                title: 'Выход',
+                danger: true,
+                onTap: () async {
+                  Navigator.pop(sheetContext);
+
+                  if (onLeaveRoom != null) {
+                    await onLeaveRoom();
+                  }
+
+                  await AuthService.logout();
+
+                  if (!context.mounted) return;
+
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(
+                      builder: (_) => const LoginPage(),
+                    ),
+                    (route) => false,
+                  );
+                },
+              ),
+
+              const SizedBox(height: 5),
+
+              const Text(
+                'MoChat · Общение без границ',
+                style: TextStyle(
+                  color: Color(0xFF8CB9D0),
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
   );
 }
+
+Widget _menuItem({
+  required IconData icon,
+  required String title,
+  required VoidCallback onTap,
+  bool danger = false,
+}) {
+  final background = danger
+      ? const Color(0xFF263F55)
+      : const Color(0xFF194767);
+
+  final iconColor = danger
+      ? const Color(0xFFFF9292)
+      : const Color(0xFF75D9FF);
+
+  final textColor = danger
+      ? const Color(0xFFFFB5B5)
+      : Colors.white;
+
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 9),
+    child: Material(
+      color: background,
+      borderRadius: BorderRadius.circular(15),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(15),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 15,
+            vertical: 15,
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: iconColor, size: 23),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: danger
+                    ? const Color(0xFFFF9292)
+                    : const Color(0xFF8DBDD5),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 
 class PrivateChatPage extends StatefulWidget {
   final String otherUserId;
