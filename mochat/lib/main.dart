@@ -1527,7 +1527,42 @@ Future<void> sendWarning(
     );
   }
 }
+    
+Future<void> sendBan(
+  String targetUserId,
+  int? durationMinutes,
+  String reason,
+) async {
+  try {
+    await supabase.rpc(
+      'issue_ban',
+      params: {
+        'p_target_user_id': targetUserId,
+        'p_room_id': widget.roomId,
+        'p_duration_minutes': durationMinutes,
+        'p_reason': reason,
+      },
+    );
 
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Пользователь отправлен в Тюрьму'),
+      ),
+    );
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          e.toString().replaceFirst('Exception: ', ''),
+        ),
+      ),
+    );
+  }
+}
   Future<void> loadMessages() async {
     try {
       final data = await supabase
