@@ -2134,6 +2134,11 @@ final canSeeReplyHighlight = isReply &&
           onWarning: canModerate
         ? (reason) => sendWarning(personId, reason)
         : null,
+      
+          onBan: canModerate
+        ? (durationMinutes, reason) =>
+            sendBan(personId, durationMinutes, reason)
+        : null,
   );
  }
 
@@ -2283,6 +2288,8 @@ TextButton.icon(
         canModerate: canModerate,
          onWarning: (personId, reason) =>
          sendWarning(personId, reason),
+          onBan: (personId, durationMinutes, reason) =>
+    sendBan(personId, durationMinutes, reason),
         onReply: (personId, personNick) {
   replyToUserId = personId;
   controller.text = '@$personNick ';
@@ -3133,6 +3140,11 @@ class PeoplePage extends StatelessWidget {
   final void Function(String userId, String nick) onPrivateMessage;
   final bool canModerate;
   final Future<void> Function(String userId, String reason)? onWarning;
+    final Future<void> Function(
+  String userId,
+  int? durationMinutes,
+  String reason,
+)? onBan;
     const PeoplePage({
     super.key,
     required this.peopleNotifier,
@@ -3140,6 +3152,7 @@ class PeoplePage extends StatelessWidget {
     required this.onPrivateMessage,
     this.canModerate = false,
     this.onWarning,
+    this.onBan,
   });
     
   void openUserActions(
@@ -3165,6 +3178,11 @@ class PeoplePage extends StatelessWidget {
     },
          onWarning: canModerate && onWarning != null
         ? (reason) => onWarning!(personId, reason)
+        : null,
+      
+          onBan: canModerate && onBan != null
+        ? (durationMinutes, reason) =>
+            onBan!(personId, durationMinutes, reason)
         : null,
   );
   }         
