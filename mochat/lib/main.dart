@@ -2747,7 +2747,10 @@ TextButton.icon(
                         widget.nick,
                         onLeaveRoom: leaveRoomExplicitly,
                       ),
-                      icon: const Icon(Icons.menu, color: Colors.white),
+                      icon: const Icon(
+                      Icons.menu,
+                      color: Color(0xFF75D9FF),
+                    ),
                       label: const Text('Меню',
                           style: TextStyle(color: Colors.white)),
                     ),
