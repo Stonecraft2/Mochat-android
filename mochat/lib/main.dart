@@ -3617,7 +3617,12 @@ title: const Text(
                 Icons.warning_amber_rounded,
                 color: Colors.orange,
               ),
-              title: const Text('Предупреждение'),
+              title: const Text(
+  'Предупреждение',
+  style: TextStyle(
+    color: Color(0xFFE2F3FF),
+  ),
+),
               onTap: () async {
                 Navigator.pop(menuContext);
 
@@ -3626,36 +3631,78 @@ title: const Text(
                 final reason = await showDialog<String>(
                   context: context,
                   builder: (dialogContext) => AlertDialog(
-                    title: const Text('Причина предупреждения'),
-                    content: TextField(
-                      controller: controller,
-                      autofocus: true,
-                      maxLines: 3,
-                      decoration: const InputDecoration(
-                        hintText: 'Укажите причину...',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
+  backgroundColor: const Color(0xFF102D46),
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(22),
+    side: const BorderSide(
+      color: Color(0xFF55CFFF),
+      width: 1.3,
+    ),
+  ),
+  title: const Text(
+    'Причина предупреждения',
+    style: TextStyle(
+      color: Color(0xFF75D9FF),
+      fontWeight: FontWeight.bold,
+    ),
+  ),
+  content: TextField(
+    controller: controller,
+    autofocus: true,
+    maxLines: 3,
+    style: const TextStyle(
+      color: Color(0xFFE2F3FF),
+    ),
+    decoration: const InputDecoration(
+      hintText: 'Укажите причину...',
+      hintStyle: TextStyle(
+        color: Color(0xFF9BCDE5),
+      ),
+      filled: true,
+      fillColor: Color(0xFF0B243A),
+      enabledBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: Color(0xFF367FA5)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderSide: BorderSide(
+          color: Color(0xFF55CFFF),
+          width: 1.4,
+        ),
+      ),
+    ),
+  ),
                     actions: [
                       TextButton(
-                        onPressed: () {
-                          Navigator.pop(dialogContext);
-                        },
-                        child: const Text('Отмена'),
-                      ),
-                      ElevatedButton(
-                        onPressed: () {
-                          final value = controller.text.trim();
+  onPressed: () {
+    Navigator.pop(dialogContext);
+  },
+  child: const Text(
+    'Отмена',
+    style: TextStyle(
+      color: Color(0xFF9BCDE5),
+    ),
+  ),
+),
+ElevatedButton(
+  style: ElevatedButton.styleFrom(
+    backgroundColor: const Color(0xFF17658A),
+    foregroundColor: const Color(0xFFE2F3FF),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: const BorderSide(
+        color: Color(0xFF55CFFF),
+      ),
+    ),
+  ),
+  onPressed: () {
+    final value = controller.text.trim();
 
-                          if (value.isNotEmpty) {
-                            Navigator.pop(dialogContext, value);
-                          }
-                        },
-                        child: const Text('Отправить'),
-                      ),
-                    ],
-                  ),
-                );
+    if (value.isNotEmpty) {
+      Navigator.pop(dialogContext, value);
+    }
+  },
+  child: const Text('Отправить'),
+),
 
                 controller.dispose();
 
@@ -3669,13 +3716,16 @@ title: const Text(
             const Divider(height: 1),
             ListTile(
               leading: const Icon(
-                Icons.gavel,
-                color: Colors.red,
-              ),
-              title: const Text(
-                'Заблокировать',
-                style: TextStyle(color: Colors.red),
-              ),
+  Icons.gavel,
+  color: Color(0xFFFF707A),
+),
+title: const Text(
+  'Заблокировать',
+  style: TextStyle(
+    color: Color(0xFFFF858D),
+    fontWeight: FontWeight.w600,
+  ),
+),
               onTap: () async {
                 Navigator.pop(menuContext);
 
@@ -3686,55 +3736,121 @@ title: const Text(
                   context: context,
                   builder: (dialogContext) => StatefulBuilder(
                     builder: (context, setDialogState) => AlertDialog(
-                      title: const Text('Блокировка пользователя'),
+  backgroundColor: const Color(0xFF102D46),
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(22),
+    side: const BorderSide(
+      color: Color(0xFF55CFFF),
+      width: 1.3,
+    ),
+  ),
+  title: const Text(
+    'Блокировка пользователя',
+    style: TextStyle(
+      color: Color(0xFF75D9FF),
+      fontWeight: FontWeight.bold,
+    ),
+  ),
                       content: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           DropdownButtonFormField<String>(
-                            value: selectedDuration,
-                            decoration: const InputDecoration(
-                              labelText: 'Срок блокировки',
-                              border: OutlineInputBorder(),
-                            ),
-                            items: const [
-                              DropdownMenuItem(value: '5', child: Text('5 минут')),
-                              DropdownMenuItem(value: '10', child: Text('10 минут')),
-                              DropdownMenuItem(value: '30', child: Text('30 минут')),
-                              DropdownMenuItem(value: '60', child: Text('1 час')),
-                              DropdownMenuItem(value: '300', child: Text('5 часов')),
-                              DropdownMenuItem(value: 'permanent', child: Text('Навсегда')),
-                            ],
-                            onChanged: (value) {
-                              if (value != null) {
-                                setDialogState(() {
-                                  selectedDuration = value;
-                                });
-                              }
-                            },
-                          ),
+  value: selectedDuration,
+  dropdownColor: const Color(0xFF102D46),
+  style: const TextStyle(
+    color: Color(0xFFE2F3FF),
+    fontSize: 15,
+  ),
+  iconEnabledColor: const Color(0xFF75D9FF),
+  decoration: const InputDecoration(
+    labelText: 'Срок блокировки',
+    labelStyle: TextStyle(
+      color: Color(0xFF75D9FF),
+    ),
+    filled: true,
+    fillColor: Color(0xFF0B243A),
+    enabledBorder: OutlineInputBorder(
+      borderSide: BorderSide(
+        color: Color(0xFF367FA5),
+      ),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderSide: BorderSide(
+        color: Color(0xFF55CFFF),
+        width: 1.4,
+      ),
+    ),
+  ),
+  items: const [
+    DropdownMenuItem(value: '5', child: Text('5 минут')),
+    DropdownMenuItem(value: '10', child: Text('10 минут')),
+    DropdownMenuItem(value: '30', child: Text('30 минут')),
+    DropdownMenuItem(value: '60', child: Text('1 час')),
+    DropdownMenuItem(value: '300', child: Text('5 часов')),
+    DropdownMenuItem(value: 'permanent', child: Text('Навсегда')),
+  ],
+  onChanged: (value) {
+    if (value != null) {
+      setDialogState(() {
+        selectedDuration = value;
+      });
+    }
+  },
+),
+                            
                           const SizedBox(height: 14),
                           TextField(
-                            controller: controller,
-                            autofocus: true,
-                            maxLines: 3,
-                            decoration: const InputDecoration(
-                              labelText: 'Причина блокировки',
-                              hintText: 'Укажите причину...',
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                        ],
-                      ),
+  controller: controller,
+  autofocus: true,
+  maxLines: 3,
+  style: const TextStyle(
+    color: Color(0xFFE2F3FF),
+  ),
+  decoration: const InputDecoration(
+    labelText: 'Причина блокировки',
+    labelStyle: TextStyle(
+      color: Color(0xFF75D9FF),
+    ),
+    hintText: 'Укажите причину...',
+    hintStyle: TextStyle(
+      color: Color(0xFF9BCDE5),
+    ),
+    filled: true,
+    fillColor: Color(0xFF0B243A),
+    enabledBorder: OutlineInputBorder(
+      borderSide: BorderSide(
+        color: Color(0xFF367FA5),
+      ),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderSide: BorderSide(
+        color: Color(0xFF55CFFF),
+        width: 1.4,
+      ),
+    ),
+  ),
+),
                       actions: [
                         TextButton(
-                          onPressed: () => Navigator.pop(dialogContext),
-                          child: const Text('Отмена'),
-                        ),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.red,
-                            foregroundColor: Colors.white,
-                          ),
+  onPressed: () => Navigator.pop(dialogContext),
+  child: const Text(
+    'Отмена',
+    style: TextStyle(
+      color: Color(0xFF9BCDE5),
+    ),
+  ),
+),
+                          ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+  backgroundColor: const Color(0xFF8F3045),
+  foregroundColor: const Color(0xFFFFE8EC),
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(12),
+    side: const BorderSide(
+      color: Color(0xFFFF707A),
+    ),
+  ),
+),
                           onPressed: () {
                             final reason = controller.text.trim();
 
