@@ -514,6 +514,7 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  
   Widget winterField({
     required TextEditingController controller,
     required String label,
@@ -521,21 +522,18 @@ class _LoginPageState extends State<LoginPage> {
     bool password = false,
   }) {
     return Container(
-      height: 72,
+      height: 68,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withValues(alpha: 0.92),
-            const Color(0xFFBDEAFF).withValues(alpha: 0.82),
-          ],
+        color: const Color(0xFF102D46),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: const Color(0xFF55CFFF),
+          width: 1.5,
         ),
-        borderRadius: BorderRadius.circular(34),
-        border: Border.all(color: Colors.white, width: 2),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF00AFFF).withValues(alpha: 0.45),
+            color: const Color(0xFF319BC8).withValues(alpha: 0.22),
             blurRadius: 12,
-            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -544,22 +542,21 @@ class _LoginPageState extends State<LoginPage> {
         enabled: !loading,
         obscureText: password && !passwordVisible,
         style: const TextStyle(
-          color: Color(0xFF063D91),
-          fontSize: 20,
-          fontWeight: FontWeight.w500,
+          color: Colors.white,
+          fontSize: 18,
         ),
         decoration: InputDecoration(
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 22),
+          contentPadding: const EdgeInsets.symmetric(vertical: 20),
           prefixIcon: Icon(
             icon,
-            color: const Color(0xFF06449E),
-            size: 31,
+            color: const Color(0xFF75D9FF),
+            size: 26,
           ),
           hintText: label,
           hintStyle: const TextStyle(
-            color: Color(0xFF06449E),
-            fontSize: 20,
+            color: Color(0xFF9BCDE5),
+            fontSize: 17,
           ),
           suffixIcon: password
               ? IconButton(
@@ -570,8 +567,8 @@ class _LoginPageState extends State<LoginPage> {
                     passwordVisible
                         ? Icons.visibility
                         : Icons.visibility_off,
-                    color: const Color(0xFF06449E),
-                    size: 28,
+                    color: const Color(0xFF75D9FF),
+                    size: 25,
                   ),
                 )
               : null,
