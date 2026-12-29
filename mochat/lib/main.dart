@@ -2683,6 +2683,14 @@ return Padding(
     ),
   ),
 ),
+                  
+padding: const EdgeInsets.symmetric(
+  horizontal: 8,
+  vertical: 2,
+),
+child: Row(
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  children: [
                     
 TextButton.icon(
   onPressed: () async {
