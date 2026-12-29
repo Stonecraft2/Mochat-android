@@ -2739,9 +2739,9 @@ TextButton.icon(
     'Люди',
     style: TextStyle(
   color: Color(0xFF75D9FF),
-  ),
+   ),
+ ),
 ),
-
                                         TextButton.icon(
                       onPressed: () => showChatMenu(
                         context,
@@ -2756,6 +2756,7 @@ TextButton.icon(
                       'Меню',
                         style: TextStyle(
                           color: Color(0xFF75D9FF),
+                        ),
                     ),
                   ],
                 ),
