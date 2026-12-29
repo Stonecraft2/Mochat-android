@@ -1485,6 +1485,93 @@ subscribeToRoomAlerts();
 startRoomPresence();
 startBanStatusWatcher();
   }
+    void startBanStatusWatcher() {
+  if (widget.room.trim().toLowerCase() == 'тюрьма') return;
+
+  banCheckTimer?.cancel();
+
+  unawaited(checkBanAndMoveToPrison());
+
+  banCheckTimer = Timer.periodic(
+    const Duration(seconds: 5),
+    (_) {
+      unawaited(checkBanAndMoveToPrison());
+    },
+  );
+}
+
+Future<void> checkBanAndMoveToPrison() async {
+  if (!mounted || banRedirecting) return;
+
+  if (widget.room.trim().toLowerCase() == 'тюрьма') return;
+
+  try {
+    final user = supabase.auth.currentUser;
+    if (user == null) return;
+
+    final status = await supabase
+        .from('user_moderation_status')
+        .select('ban_level, active_ban_until, is_permanent')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+    if (status == null) return;
+
+    final banLevel = (status['ban_level'] as num?)?.toInt() ?? 0;
+    final isPermanent = status['is_permanent'] == true;
+
+    final until = DateTime.tryParse(
+      status['active_ban_until']?.toString() ?? '',
+    );
+
+    final isActiveBan = isPermanent ||
+        (banLevel > 0 &&
+            until != null &&
+            until.isAfter(DateTime.now().toUtc()));
+
+    if (!isActiveBan) return;
+
+    final prisonRoom = await supabase
+        .from('rooms')
+        .select('id, name')
+        .eq('name', 'Тюрьма')
+        .maybeSingle();
+
+    if (prisonRoom == null || !mounted) return;
+
+    final prisonId = prisonRoom['id'].toString();
+    final prisonName = prisonRoom['name'].toString();
+
+    banRedirecting = true;
+    banCheckTimer?.cancel();
+
+    await leaveRoomExplicitly();
+
+    await secureStorage.write(
+      key: 'last_room_id_${widget.nick}',
+      value: prisonId,
+    );
+
+    await secureStorage.write(
+      key: 'last_room_name_${widget.nick}',
+      value: prisonName,
+    );
+
+    if (!mounted) return;
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => ChatPage(
+          nick: widget.nick,
+          room: prisonName,
+          roomId: prisonId,
+        ),
+      ),
+    );
+  } catch (e) {
+    debugPrint('BAN STATUS CHECK ERROR: $e');
+  }
+}
   Future<void> loadCurrentRole() async {
   final role = await AuthService.getUserRole();
 
