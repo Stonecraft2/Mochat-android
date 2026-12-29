@@ -3543,11 +3543,13 @@ shape: RoundedRectangleBorder(
   ),
 ),
       title: Text(
-        personNick,
-        textAlign: TextAlign.center,
-        color: Color(0xFF75D9FF),
-        ),
-      ),
+  personNick,
+  textAlign: TextAlign.center,
+  style: const TextStyle(
+    color: Color(0xFF75D9FF),
+    fontWeight: FontWeight.bold,
+  ),
+),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 12,
         vertical: 8,
@@ -3556,8 +3558,16 @@ shape: RoundedRectangleBorder(
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            leading: const Icon(Icons.reply, color: moBlueDark),
-            title: const Text('Ответить'),
+            leading: const Icon(
+  Icons.reply,
+  color: Color(0xFF75D9FF),
+),
+title: const Text(
+  'Ответить',
+  style: TextStyle(
+    color: Color(0xFFE2F3FF),
+  ),
+),
             onTap: () {
               Navigator.pop(menuContext);
               if (closeParent) Navigator.pop(context);
