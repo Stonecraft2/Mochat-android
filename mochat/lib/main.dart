@@ -2669,11 +2669,20 @@ return Padding(
   ),
 ),
               Container(
-                color: moBlueDark,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
+                decoration: const BoxDecoration(
+  gradient: LinearGradient(
+    colors: [
+      Color(0xFF102D46),
+      Color(0xFF061B30),
+    ],
+  ),
+  border: Border(
+    top: BorderSide(
+      color: Color(0xFF55CFFF),
+      width: 1.2,
+    ),
+  ),
+),
                     
 TextButton.icon(
   onPressed: () async {
