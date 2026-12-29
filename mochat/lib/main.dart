@@ -2737,7 +2737,8 @@ TextButton.icon(
 ),
   label: const Text(
     'Люди',
-    style: TextStyle(color: Colors.white),
+    style: TextStyle(
+  color: Color(0xFF75D9FF),
   ),
 ),
 
@@ -2751,8 +2752,10 @@ TextButton.icon(
                       Icons.menu,
                       color: Color(0xFF75D9FF),
                     ),
-                      label: const Text('Меню',
-                          style: TextStyle(color: Colors.white)),
+                      label: const Text(
+                      'Меню',
+                        style: TextStyle(
+                          color: Color(0xFF75D9FF),
                     ),
                   ],
                 ),
