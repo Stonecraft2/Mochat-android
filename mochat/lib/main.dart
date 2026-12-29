@@ -3545,9 +3545,7 @@ shape: RoundedRectangleBorder(
       title: Text(
         personNick,
         textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: moBlueDark,
-          fontWeight: FontWeight.bold,
+        color: Color(0xFF75D9FF),
         ),
       ),
       contentPadding: const EdgeInsets.symmetric(
