@@ -2906,8 +2906,9 @@ void showUserActionsMenu(
   required VoidCallback onReply,
   required VoidCallback onPrivateMessage,
   required VoidCallback onProfile,
-  Future<void> Function(String reason)? onWarning,
-  bool closeParent = false,
+Future<void> Function(String reason)? onWarning,
+Future<void> Function(int? durationMinutes, String reason)? onBan,
+bool closeParent = false,
 }) {
   showDialog(
     context: context,
@@ -3021,6 +3022,106 @@ void showUserActionsMenu(
               },
             ),
           ],
+                     if (onBan != null) ...[
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(
+                Icons.gavel,
+                color: Colors.red,
+              ),
+              title: const Text(
+                'Заблокировать',
+                style: TextStyle(color: Colors.red),
+              ),
+              onTap: () async {
+                Navigator.pop(menuContext);
+
+                final controller = TextEditingController();
+                String selectedDuration = '5';
+
+                final result = await showDialog<Map<String, dynamic>>(
+                  context: context,
+                  builder: (dialogContext) => StatefulBuilder(
+                    builder: (context, setDialogState) => AlertDialog(
+                      title: const Text('Блокировка пользователя'),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          DropdownButtonFormField<String>(
+                            value: selectedDuration,
+                            decoration: const InputDecoration(
+                              labelText: 'Срок блокировки',
+                              border: OutlineInputBorder(),
+                            ),
+                            items: const [
+                              DropdownMenuItem(value: '5', child: Text('5 минут')),
+                              DropdownMenuItem(value: '10', child: Text('10 минут')),
+                              DropdownMenuItem(value: '30', child: Text('30 минут')),
+                              DropdownMenuItem(value: '60', child: Text('1 час')),
+                              DropdownMenuItem(value: '300', child: Text('5 часов')),
+                              DropdownMenuItem(value: 'permanent', child: Text('Навсегда')),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setDialogState(() {
+                                  selectedDuration = value;
+                                });
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          TextField(
+                            controller: controller,
+                            autofocus: true,
+                            maxLines: 3,
+                            decoration: const InputDecoration(
+                              labelText: 'Причина блокировки',
+                              hintText: 'Укажите причину...',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext),
+                          child: const Text('Отмена'),
+                        ),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.red,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () {
+                            final reason = controller.text.trim();
+
+                            if (reason.isEmpty) return;
+
+                            Navigator.pop(dialogContext, {
+                              'duration': selectedDuration == 'permanent'
+                                  ? null
+                                  : int.parse(selectedDuration),
+                              'reason': reason,
+                            });
+                          },
+                          child: const Text('Заблокировать'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+
+                controller.dispose();
+
+                if (result != null) {
+                  await onBan!(
+                    result['duration'] as int?,
+                    result['reason'] as String,
+                  );
+                }
+              },
+            ),
+          ], 
         ],
       ),
     ),
