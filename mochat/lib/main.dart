@@ -2609,50 +2609,64 @@ return Padding(
     ),
   ),
   padding: const EdgeInsets.fromLTRB(8, 7, 8, 5),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => showEmojiPicker(context, (emoji) {
-                        controller.text += emoji;
-                        controller.selection = TextSelection.collapsed(
-                          offset: controller.text.length,
-                        );
-                      }),
-                      icon: const Icon(Icons.emoji_emotions,
-                          color: const Color(0xFF75D9FF),
-                    ),
-                  ),
-                    Expanded(
-                      child: TextField(
-                        controller: controller,
-                        decoration: InputDecoration(
-  hintText: 'Сообщение...',
-  hintStyle: const TextStyle(
-    color: Color(0xFF9BCDE5),
+  child: Row(
+    children: [
+      IconButton(
+        onPressed: () => showEmojiPicker(context, (emoji) {
+          controller.text += emoji;
+          controller.selection = TextSelection.collapsed(
+            offset: controller.text.length,
+          );
+        }),
+        icon: const Icon(
+          Icons.emoji_emotions,
+          color: Color(0xFF75D9FF),
+        ),
+      ),
+      Expanded(
+        child: TextField(
+          controller: controller,
+          decoration: InputDecoration(
+            hintText: 'Сообщение...',
+            hintStyle: const TextStyle(
+              color: Color(0xFF9BCDE5),
+            ),
+            isDense: true,
+            filled: true,
+            fillColor: const Color(0xFF0B243A),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(
+                color: Color(0xFF367FA5),
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(
+                color: Color(0xFF55CFFF),
+                width: 1.4,
+              ),
+            ),
+          ),
+          style: const TextStyle(
+            color: Color(0xFFE2F3FF),
+          ),
+          onSubmitted: (_) => send(),
+        ),
+      ),
+      IconButton(
+        onPressed: send,
+        icon: const Icon(
+          Icons.send,
+          color: Color(0xFF75D9FF),
+        ),
+      ),
+    ],
   ),
-  isDense: true,
-  filled: true,
-  fillColor: const Color(0xFF0B243A),
-  contentPadding: const EdgeInsets.symmetric(
-    horizontal: 12,
-    vertical: 12,
-  ),
-  enabledBorder: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(14),
-    borderSide: const BorderSide(
-      color: Color(0xFF367FA5),
-    ),
-  ),
-  focusedBorder: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(14),
-    borderSide: const BorderSide(
-      color: Color(0xFF55CFFF),
-      width: 1.4,
-    ),
-  ),
-),
-style: const TextStyle(
-  color: Color(0xFFE2F3FF),
 ),
               Container(
                 color: moBlueDark,
