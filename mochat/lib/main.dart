@@ -399,8 +399,22 @@ class BlueHeader extends StatelessWidget {
     return Container(
       height: 54,
       decoration: const BoxDecoration(
-        gradient: LinearGradient(colors: [Color(0xFF9BDAF0), moBlueDark]),
-      ),
+  gradient: LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0xFF061B30),
+      Color(0xFF123D5B),
+      Color(0xFF0B2B45),
+    ],
+  ),
+  border: Border(
+    bottom: BorderSide(
+      color: Color(0xFF55CFFF),
+      width: 1.2,
+    ),
+  ),
+),
       child: Row(
         children: [
           if (onBack != null)
@@ -2580,8 +2594,21 @@ return Padding(
  ),
                            
               Container(
-                color: Colors.white.withValues(alpha: 0.94),
-                padding: const EdgeInsets.fromLTRB(8, 7, 8, 5),
+  decoration: const BoxDecoration(
+    gradient: LinearGradient(
+      colors: [
+        Color(0xFF102D46),
+        Color(0xFF061B30),
+      ],
+    ),
+    border: Border(
+      top: BorderSide(
+        color: Color(0xFF55CFFF),
+        width: 1.2,
+      ),
+    ),
+  ),
+  padding: const EdgeInsets.fromLTRB(8, 7, 8, 5),
                 child: Row(
                   children: [
                     IconButton(
@@ -2592,26 +2619,41 @@ return Padding(
                         );
                       }),
                       icon: const Icon(Icons.emoji_emotions,
-                          color: moBlueDark),
+                          color: const Color(0xFF75D9FF),
                     ),
+                  ),
                     Expanded(
                       child: TextField(
                         controller: controller,
-                        decoration: const InputDecoration(
-                          hintText: 'Сообщение...',
-                          isDense: true,
-                          border: OutlineInputBorder(),
-                        ),
-                        onSubmitted: (_) => send(),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: send,
-                      icon: const Icon(Icons.send, color: moGreen),
-                    ),
-                  ],
-                ),
-              ),
+                        decoration: InputDecoration(
+  hintText: 'Сообщение...',
+  hintStyle: const TextStyle(
+    color: Color(0xFF9BCDE5),
+  ),
+  isDense: true,
+  filled: true,
+  fillColor: const Color(0xFF0B243A),
+  contentPadding: const EdgeInsets.symmetric(
+    horizontal: 12,
+    vertical: 12,
+  ),
+  enabledBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: const BorderSide(
+      color: Color(0xFF367FA5),
+    ),
+  ),
+  focusedBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: const BorderSide(
+      color: Color(0xFF55CFFF),
+      width: 1.4,
+    ),
+  ),
+),
+style: const TextStyle(
+  color: Color(0xFFE2F3FF),
+),
               Container(
                 color: moBlueDark,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
