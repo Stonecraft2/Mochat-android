@@ -1170,15 +1170,29 @@ class FallingMoChatPainter extends CustomPainter {
 
       textPainter.layout();
 
-      textPainter.paint(
-        canvas,
-        Offset(
-          positions[i] * size.width,
-          y * size.height,
-        ),
-      );
-    }
-  }
+      final x = positions[i] * size.width;
+final centerY = y * size.height;
+
+canvas.save();
+
+canvas.translate(
+  x + textPainter.width / 2,
+  centerY + textPainter.height / 2,
+);
+
+canvas.rotate(
+  progress * 6.28318 * (i.isEven ? 1 : -1) + i * 0.35,
+);
+
+textPainter.paint(
+  canvas,
+  Offset(
+    -textPainter.width / 2,
+    -textPainter.height / 2,
+  ),
+);
+
+canvas.restore();
 
   @override
   bool shouldRepaint(covariant FallingMoChatPainter oldDelegate) {
