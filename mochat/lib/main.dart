@@ -3534,10 +3534,14 @@ bool closeParent = false,
   showDialog(
     context: context,
     builder: (menuContext) => AlertDialog(
-      backgroundColor: const Color(0xFFF4FAFE),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      backgroundColor: const Color(0xFF102D46),
+shape: RoundedRectangleBorder(
+  borderRadius: BorderRadius.circular(22),
+  side: const BorderSide(
+    color: Color(0xFF55CFFF),
+    width: 1.3,
+  ),
+),
       title: Text(
         personNick,
         textAlign: TextAlign.center,
