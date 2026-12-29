@@ -665,31 +665,31 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: 24),
 
                     Container(
-                      padding: const EdgeInsets.all(22),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            Colors.white.withValues(alpha: 0.78),
-                            const Color(0xFF8DD9FF).withValues(alpha: 0.72),
-                            Colors.white.withValues(alpha: 0.62),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(36),
-                        border: Border.all(
-                          color: Colors.white,
-                          width: 2.5,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF00BFFF)
-                                .withValues(alpha: 0.55),
-                            blurRadius: 28,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
+  padding: const EdgeInsets.all(15),
+  decoration: BoxDecoration(
+    gradient: const LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color(0xFF153B59),
+        Color(0xFF0B263E),
+        Color(0xFF102D46),
+      ],
+    ),
+    borderRadius: BorderRadius.circular(26),
+    border: Border.all(
+      color: const Color(0xFF55CFFF),
+      width: 1.5,
+    ),
+    boxShadow: [
+      BoxShadow(
+        color: const Color(0xFF319BC8).withValues(alpha: 0.3),
+        blurRadius: 20,
+        offset: const Offset(0, 7),
+      ),
+    ],
+  ),
+                      
                       child: Column(
                         children: [
                           winterField(
