@@ -2538,9 +2538,7 @@ return Padding(
                     TextSpan(
                       text: replyText,
                       style: TextStyle(
-                        color: canSeeReplyHighlight
-                            ? Colors.white
-                            : Colors.black87,
+                        color: const Color(0xFFE2F3FF),
                         fontSize: 15,
                       ),
                     ),
@@ -2569,7 +2567,7 @@ return Padding(
                   TextSpan(
                     text: item.message,
                     style: const TextStyle(
-                      color: Colors.black87,
+                      color: const Color(0xFFE2F3FF),
                       fontSize: 15,
                     ),
                   ),
