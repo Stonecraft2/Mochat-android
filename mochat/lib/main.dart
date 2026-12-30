@@ -403,10 +403,10 @@ class BlueHeader extends StatelessWidget {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color(0xFF061B30),
-      Color(0xFF123D5B),
-      Color(0xFF0B2B45),
-    ],
+  Color(0xFF123B59),
+  Color(0xFF1A5275),
+  Color(0xFF246A8F),
+],
   ),
   border: Border(
     bottom: BorderSide(
