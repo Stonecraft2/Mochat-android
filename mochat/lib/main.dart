@@ -3382,9 +3382,9 @@ Future<void> sendPrivateMessage() async {
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [
-        Color(0xFFDDF3FF),
-        Color(0xFFC5E9FA),
-        Color(0xFFA9DDF4),
+        Color(0xFFB9DFF3),
+Color(0xFFA5D4ED),
+Color(0xFF8FC8E5),
       ],
     ),
   ),
