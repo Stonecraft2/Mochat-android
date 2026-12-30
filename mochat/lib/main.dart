@@ -3972,31 +3972,29 @@ class PeoplePage extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Люди в комнате',
-                          style: const TextStyle(
-  color: Color(0xFF75D9FF),
-  fontSize: 18,
-  fontWeight: FontWeight.bold,
+  padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+  child: Row(
+    children: [
+      const Expanded(
+        child: Text(
+          'Люди в комнате',
+          style: TextStyle(
+            color: Color(0xFF75D9FF),
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+      IconButton(
+        onPressed: () => Navigator.pop(context),
+        icon: const Icon(
+          Icons.close,
+          color: Color(0xFF75D9FF),
+        ),
+      ),
+    ],
+  ),
 ),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(
-  Icons.close,
-  color: Color(0xFF75D9FF),
-),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                 Divider(
   height: 1,
   thickness: 1.2,
