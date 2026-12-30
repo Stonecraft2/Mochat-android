@@ -4065,13 +4065,11 @@ class PeoplePage extends StatelessWidget {
       return;
     }
 
-    openUserActions(context, personNick, personId);
-                               },
-                             ),
-                           );
-                         },
-                        );
-                      }).toList(),
+        openUserActions(context, personNick, personId);
+  },
+  ),
+);
+}).toList(),
                     ),
                   ),
               ],
