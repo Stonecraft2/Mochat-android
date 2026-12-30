@@ -3376,8 +3376,19 @@ Future<void> sendPrivateMessage() async {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFEAF5FC),
-      body: SnowBackground(
-        child: SafeArea(
+      body: Container(
+  decoration: const BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color(0xFFDDF3FF),
+        Color(0xFFC5E9FA),
+        Color(0xFFA9DDF4),
+      ],
+    ),
+  ),
+  child: SafeArea(
           child: Column(
             children: [
               Container(
@@ -4193,7 +4204,7 @@ Future<void> loadConversations() async {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SnowBackground(
+      body: MoChatChatBackground(
         child: SafeArea(
           child: Column(
             children: [
