@@ -4227,9 +4227,10 @@ Future<void> loadConversations() async {
                 child: isLoading
                     ? const Center(
                         child: CircularProgressIndicator(
-                          Color(0xFF75D9FF)
-                        ),
-                      )
+  valueColor: AlwaysStoppedAnimation<Color>(
+    Color(0xFF75D9FF),
+  ),
+),
                     : conversations.isEmpty
                         ? const Center(
                             child: Text(
