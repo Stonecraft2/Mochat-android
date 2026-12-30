@@ -4225,13 +4225,14 @@ Future<void> loadConversations() async {
               ),
               Expanded(
                 child: isLoading
-                    ? const Center(
-                        child: CircularProgressIndicator(
-  valueColor: AlwaysStoppedAnimation<Color>(
-    Color(0xFF75D9FF),
-  ),
-),
-                    : conversations.isEmpty
+    ? const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(
+            Color(0xFF75D9FF),
+          ),
+        ),
+      )
+    : conversations.isEmpty
                         ? const Center(
                             child: Text(
                               'У вас пока нет переписок',
