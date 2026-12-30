@@ -4227,7 +4227,7 @@ Future<void> loadConversations() async {
                 child: isLoading
                     ? const Center(
                         child: CircularProgressIndicator(
-                          color: moBlueDark,
+                          Color(0xFF75D9FF)
                         ),
                       )
                     : conversations.isEmpty
@@ -4235,7 +4235,7 @@ Future<void> loadConversations() async {
                             child: Text(
                               'У вас пока нет переписок',
                               style: TextStyle(
-                                color: moBlueDark,
+                                color: Color(0xFFE2F3FF),
                                 fontSize: 16,
                               ),
                             ),
