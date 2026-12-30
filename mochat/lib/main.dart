@@ -4204,8 +4204,19 @@ Future<void> loadConversations() async {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: MoChatChatBackground(
-        child: SafeArea(
+      body: Container(
+  decoration: const BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color(0xFF061B30),
+        Color(0xFF0B2B45),
+        Color(0xFF123D5B),
+      ],
+    ),
+  ),
+  child: SafeArea(
           child: Column(
             children: [
               BlueHeader(
@@ -4237,11 +4248,7 @@ Future<void> loadConversations() async {
                               ),
                               itemCount: conversations.length,
                               separatorBuilder: (_, __) =>
-                                  const Divider(
-                                height: 1,
-                                indent: 72,
-                                color: Color(0xFFD4E5EF),
-                              ),
+                               const SizedBox(height: 7),
                               itemBuilder: (context, index) {
                                 final conversation =
                                     conversations[index];
@@ -4255,29 +4262,42 @@ Future<void> loadConversations() async {
                                   final unreadCount =
                                      (conversation['unread_count'] as int?) ?? 0;
 
-                                return Container(
-                                  color: Colors.white.withValues(
-                                    alpha: 0.92,
-                                  ),
-                                  child: ListTile(
+                                    return Container(
+  decoration: BoxDecoration(
+    color: const Color(0xFF102D46),
+    borderRadius: BorderRadius.circular(18),
+    border: Border.all(
+      color: const Color(0xFF55CFFF),
+      width: 1.0,
+    ),
+  ),
+  child: ListTile(
                                     contentPadding:
                                         const EdgeInsets.symmetric(
                                       horizontal: 16,
                                       vertical: 5,
                                     ),
-                                    leading: const CircleAvatar(
-                                      radius: 25,
-                                      backgroundColor: moBlue,
-                                      child: Icon(
-                                        Icons.person,
-                                        color: Colors.white,
-                                        size: 27,
-                                      ),
-                                    ),
+                                    leading: Container(
+  width: 48,
+  height: 48,
+  decoration: BoxDecoration(
+    color: const Color(0xFF153B59),
+    borderRadius: BorderRadius.circular(15),
+    border: Border.all(
+      color: const Color(0xFF55CFFF),
+      width: 1.3,
+    ),
+  ),
+  child: const Icon(
+    Icons.person,
+    color: Color(0xFF8DF2FF),
+    size: 27,
+  ),
+),
                                     title: Text(
                                       nick,
                                       style: const TextStyle(
-                                        color: moBlueDark,
+                                        color: const Color(0xFFE2F3FF),
                                         fontSize: 16,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -4287,7 +4307,7 @@ Future<void> loadConversations() async {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        color: Colors.blueGrey,
+                                        color: const Color(0xFF9BCDE5),
                                         fontSize: 13,
                                       ),
                                     ),
@@ -4302,13 +4322,13 @@ trailing: Row(
           vertical: 4,
         ),
         decoration: const BoxDecoration(
-          color: Colors.red,
+          color: const Color(0xFF55CFFF),
           shape: BoxShape.circle,
         ),
         child: Text(
           unreadCount > 99 ? '99+' : unreadCount.toString(),
           style: const TextStyle(
-            color: Colors.white,
+            color: const Color(0xFF061B30),
             fontSize: 12,
             fontWeight: FontWeight.bold,
           ),
@@ -4316,9 +4336,9 @@ trailing: Row(
       ),
     const SizedBox(width: 8),
     const Icon(
-      Icons.chevron_right,
-      color: moBlueDark,
-    ),
+  Icons.chevron_right,
+  color: Color(0xFF75D9FF),
+     ),
   ],
 ),
 
